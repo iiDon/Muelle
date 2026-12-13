@@ -364,6 +364,7 @@ impl App {
             }
             Role::Start => Some(Outside::OpenStart),
             Role::Launchpad => Some(Outside::OpenLaunchpad),
+            Role::Search => Some(Outside::OpenSearch),
             Role::Window => window_of(&id).and_then(|hwnd| self.activating(vec![hwnd])),
             Role::Shortcuts => self.folder_menu(id)?,
             Role::PinnedFolder => {

@@ -314,6 +314,8 @@ const GROUP_LABEL_CHARS: usize = 48;
 
 const START_ID: &str = "muelle:start";
 const LAUNCHPAD_ID: &str = "muelle:launchpad";
+/// Fork: the Search button beside Start.
+const SEARCH_ID: &str = "muelle:search";
 const WINDOW_ID_PREFIX: &str = "muelle:window:";
 const WINDOW_TITLE_CHARS: usize = 40;
 /// Fraction of a thumbnail slot covered by the app badge (see `scene`).
@@ -431,6 +433,8 @@ enum Role {
     /// Pinned apps gathered in one icon; a click unfolds them.
     Group,
     Start,
+    /// Fork: opens Muelle's search window.
+    Search,
     /// Opens the full-screen launcher.
     Launchpad,
     /// A minimized window, shown as a live thumbnail.
@@ -461,6 +465,7 @@ pub(crate) enum Outside {
     Open(String),
     OpenStart,
     OpenLaunchpad,
+    OpenSearch,
     Activate(Vec<isize>),
     Minimize(Vec<isize>),
     EndTask(PreparedEndTask),
@@ -656,6 +661,8 @@ struct Bounce {
 /// State that determines the scene; recomposition is unnecessary if it is unchanged.
 #[derive(PartialEq)]
 struct StageKey {
+    /// Fork: the app in front, whose indicator is the accent pill.
+    focused: Option<String>,
     edge_gap: u32,
     window_gap: u32,
     screen: RECT,

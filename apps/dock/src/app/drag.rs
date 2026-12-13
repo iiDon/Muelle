@@ -242,6 +242,7 @@ impl App {
             | Role::PinnedFolder
             | Role::Group
             | Role::Start
+            | Role::Search
             | Role::Launchpad
             | Role::Window
             | Role::Shortcuts

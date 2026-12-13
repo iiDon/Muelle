@@ -273,6 +273,7 @@ impl App {
             weather_compact: false,
             tiles: self.icon_tiles(),
             entries: self.entries_on_display(monitor.screen),
+            focused: self.focused_app(),
         };
         if self.dock_mirrors[index]
             .stage
@@ -408,6 +409,7 @@ impl App {
                 })
                 .collect()
         };
+        let focused = self.focused_app();
         let contents: Vec<SlotContent<'_>> = key
             .entries
             .iter()
@@ -430,6 +432,10 @@ impl App {
                     icon: asset.and_then(|asset| asset.icon.as_ref()),
                     label,
                     running: entry.running && self.config.show_indicators,
+                    focused: entry.running
+                        && self.config.show_indicators
+                        && focused.is_some()
+                        && entry.id == focused,
                     badge,
                 }
             })
@@ -633,6 +639,7 @@ impl App {
             Role::App => self.click_app_on(id, Some(screen)),
             Role::Start => Some(Outside::OpenStart),
             Role::Launchpad => Some(Outside::OpenLaunchpad),
+            Role::Search => Some(Outside::OpenSearch),
             Role::Window => window_of(&id).and_then(|w| self.activating(vec![w])),
             Role::Folder | Role::PinnedFolder | Role::Trash | Role::Shortcuts => {
                 Some(Outside::Open(id))

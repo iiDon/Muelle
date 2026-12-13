@@ -8,7 +8,7 @@ use muelle_shell::{icons::IconImage, recycle_bin, tracker};
 use crate::{assets::fallback_name, strings::text};
 
 use super::{
-    App, Asset, GROUP_LABEL_CHARS, LAUNCHPAD_ID, Role, START_ID, WINDOW_TITLE_CHARS,
+    App, Asset, GROUP_LABEL_CHARS, LAUNCHPAD_ID, Role, SEARCH_ID, START_ID, WINDOW_TITLE_CHARS,
     preferences::explorer_id, shorten, window_of,
 };
 
@@ -134,7 +134,11 @@ impl App {
             } else {
                 ""
             };
-            let visual = if id == START_ID || id == LAUNCHPAD_ID || window_of(id).is_some() {
+            let visual = if id == START_ID
+                || id == LAUNCHPAD_ID
+                || id == SEARCH_ID
+                || window_of(id).is_some()
+            {
                 None
             } else {
                 self.icons.get(id, variant)
@@ -151,6 +155,31 @@ impl App {
                         icon: None,
                         label,
                         label_text: title,
+                        drawn_for: Vec::new(),
+                    },
+                );
+                continue;
+            }
+            if id == SEARCH_ID {
+                // Fork: a magnifier, at the size Start's logo is drawn.
+                let ink = if light {
+                    crate::gfx::Ink::Dark
+                } else {
+                    crate::gfx::Ink::Light
+                };
+                let icon = self
+                    .gfx
+                    .glyph_brush(&[('\u{E721}', 1.0)], wanted as f32 * 0.62 / 18.0, ink)
+                    .ok()
+                    .map(|label| label.brush);
+                let label_text = "Search".to_owned();
+                let label = self.gfx.label_brush(&label_text, scale, light, edge).ok();
+                self.assets.insert(
+                    id.clone(),
+                    Asset {
+                        icon,
+                        label,
+                        label_text,
                         drawn_for: Vec::new(),
                     },
                 );

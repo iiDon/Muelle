@@ -990,7 +990,8 @@ impl App {
             self.sync_badge_visuals()?;
             self.render()?;
         }
-        Ok(())
+        // Fork: the accent pill follows the app in front.
+        self.refresh_dock()
     }
 
     /// The hidden taskbar got the focus (see `taskbar::is_hidden`): it goes

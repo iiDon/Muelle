@@ -433,6 +433,8 @@ pub struct SlotContent<'a> {
     pub icon: Option<&'a CompositionSurfaceBrush>,
     pub label: Option<&'a LabelBrush>,
     pub running: bool,
+    /// Fork: the app in front; its indicator is a wider accent pill.
+    pub focused: bool,
     /// App icon shown in the corner of a minimized-window thumbnail.
     pub badge: Option<&'a CompositionSurfaceBrush>,
 }
@@ -1253,7 +1255,10 @@ pub struct Scene {
     progress: Vec<Option<ProgressBar>>,
     attention_theme: Theme,
     scale: f32,
-    indicators: Vec<Option<ShapeVisual>>,
+    /// Fork: the highlight behind the hovered icon.
+    hover: ShapeVisual,
+    hover_geometry: CompositionRoundedRectangleGeometry,
+    indicators: Vec<Option<(ShapeVisual, f32, f32)>>,
     labels: Vec<Option<Label>>,
     remove_label: Option<Label>,
 }
@@ -1317,10 +1322,63 @@ impl Scene {
         let content = c.CreateContainerVisual()?;
         let children = content.Children()?;
         let indicator_size = indicator_size(scale);
-        let dot = c.CreateEllipseGeometry()?;
-        dot.SetCenter(v2(indicator_size / 2.0, indicator_size / 2.0))?;
-        dot.SetRadius(v2(indicator_size / 2.0, indicator_size / 2.0))?;
+        // Fork: Windows 11-style pills instead of Mac dots: a short one for
+        // an open app, a longer one in the Windows accent for the app in front.
+        let pill_height = (3.0 * scale).round().max(2.0);
+        let pill = |width: f32| -> Result<CompositionRoundedRectangleGeometry> {
+            let geometry = c.CreateRoundedRectangleGeometry()?;
+            geometry.SetSize(v2(width, pill_height))?;
+            geometry.SetCornerRadius(v2(pill_height / 2.0, pill_height / 2.0))?;
+            Ok(geometry)
+        };
+        let open_width = (6.0 * scale).round();
+        let focused_width = (16.0 * scale).round();
         let dot_brush = c.CreateColorBrushWithColor(theme.indicator)?;
+        let accent =
+            muelle_shell::system::accent_color().map_or(theme.indicator, |[r, g, b]| Color {
+                A: 255,
+                R: r,
+                G: g,
+                B: b,
+            });
+        let focused_brush = c.CreateColorBrushWithColor(accent)?;
+
+        // Fork: a soft rounded square behind the icon under the pointer, as
+        // on the Windows 11 taskbar; it glides from icon to icon.
+        let hover_geometry = c.CreateRoundedRectangleGeometry()?;
+        hover_geometry.SetCornerRadius(v2(8.0 * scale, 8.0 * scale))?;
+        let hover_shape = c.CreateSpriteShapeWithGeometry(&hover_geometry)?;
+        hover_shape.SetFillBrush(&c.CreateColorBrushWithColor(if theme.light {
+            Color {
+                A: 20,
+                R: 0,
+                G: 0,
+                B: 0,
+            }
+        } else {
+            Color {
+                A: 28,
+                R: 255,
+                G: 255,
+                B: 255,
+            }
+        })?)?;
+        let hover = c.CreateShapeVisual()?;
+        hover.Shapes()?.Append(&hover_shape)?;
+        hover.SetIsVisible(false)?;
+        if muelle_shell::system::animations_enabled() {
+            let glide = c.CreateVector3KeyFrameAnimation()?;
+            glide
+                .InsertExpressionKeyFrame(1.0, &windows::core::HSTRING::from("this.FinalValue"))?;
+            glide.SetDuration(windows::Foundation::TimeSpan {
+                Duration: 1_300_000,
+            })?;
+            glide.SetTarget(&windows::core::HSTRING::from("Offset"))?;
+            let implicit = c.CreateImplicitAnimationCollection()?;
+            implicit.Insert(&windows::core::HSTRING::from("Offset"), &glide)?;
+            hover.SetImplicitAnimations(&implicit)?;
+        }
+        children.InsertAtBottom(&hover)?;
 
         // Below the icons: it frames the one under the dragged app.
         let merge_stroke = (2.0 * scale).max(1.0);
@@ -1361,13 +1419,22 @@ impl Scene {
             });
 
             indicators.push(if item.running {
-                let shape = c.CreateSpriteShapeWithGeometry(&dot)?;
-                shape.SetFillBrush(&dot_brush)?;
+                let width = if item.focused {
+                    focused_width
+                } else {
+                    open_width
+                };
+                let shape = c.CreateSpriteShapeWithGeometry(&pill(width)?)?;
+                shape.SetFillBrush(if item.focused {
+                    &focused_brush
+                } else {
+                    &dot_brush
+                })?;
                 let visual = c.CreateShapeVisual()?;
-                visual.SetSize(v2(indicator_size, indicator_size))?;
+                visual.SetSize(v2(width, pill_height))?;
                 visual.Shapes()?.Append(&shape)?;
                 children.InsertAtTop(&visual)?;
-                Some(visual)
+                Some((visual, width, pill_height))
             } else {
                 None
             });
@@ -1399,6 +1466,8 @@ impl Scene {
             merge,
             merge_geometry,
             merge_stroke,
+            hover,
+            hover_geometry,
             raised: Cell::new(None),
             slots,
             badges,
@@ -1557,6 +1626,39 @@ impl Scene {
         self.rim_geometry
             .SetSize(v2(size.X - self.stroke, size.Y - self.stroke))?;
 
+        // Fork: the hover highlight, a little larger than the icon.
+        match hovered
+            .filter(|_| drag.is_none())
+            .and_then(|index| state.rects.get(index))
+        {
+            Some(rect) => {
+                let pad = 5.0 * self.scale;
+                let spot = place(Rect {
+                    x: rect.x - pad,
+                    y: rect.y - pad,
+                    width: rect.width + 2.0 * pad,
+                    height: rect.height + 2.0 * pad,
+                });
+                let size = v2(fit(spot.width), fit(spot.height));
+                self.hover_geometry.SetSize(size)?;
+                self.hover.SetSize(size)?;
+                let was_shown = self.hover.IsVisible()?;
+                if !was_shown {
+                    // Appears in place; only moves between icons glide.
+                    let animations = self.hover.ImplicitAnimations().ok();
+                    let _ = self.hover.SetImplicitAnimations(None);
+                    self.hover.SetOffset(v3(fit(spot.x), fit(spot.y)))?;
+                    if let Some(animations) = animations {
+                        let _ = self.hover.SetImplicitAnimations(&animations);
+                    }
+                } else {
+                    self.hover.SetOffset(v3(fit(spot.x), fit(spot.y)))?;
+                }
+                self.hover.SetIsVisible(true)?;
+            }
+            None => self.hover.SetIsVisible(false)?,
+        }
+
         for (index, rect) in state.rects.iter().enumerate() {
             let Rect {
                 x,
@@ -1681,9 +1783,13 @@ impl Scene {
                     snap,
                 )?;
             }
-            if let Some(Some(indicator)) = self.indicators.get(index) {
+            if let Some(Some((indicator, pill_width, pill_height))) = self.indicators.get(index) {
                 indicator.SetIsVisible(dragged.is_none())?;
-                indicator.SetOffset(v3(fit(dot.x), fit(dot.y)))?;
+                // The pill is centred where the dot was.
+                indicator.SetOffset(v3(
+                    fit(dot.x + (dot.width - pill_width) / 2.0),
+                    fit(dot.y + (dot.height - pill_height) / 2.0),
+                ))?;
             }
             if let Some(Some(label)) = self.labels.get(index) {
                 let shown = hovered == Some(index) && drag.is_none();

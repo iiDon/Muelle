@@ -21,9 +21,9 @@ use crate::scene::{Drag, Frame, Scene, SceneInput, SlotContent, Theme};
 
 use super::{
     App, BADGE_CORNER, BOUNCE_HEIGHT, ENTER_HALO, Entry, FLOAT_MARGIN, LABEL_ROOM, LAUNCHPAD_ID,
-    LEAVE_HALO, RANGE_IN_ICONS, REORDER_DURATION, REVEAL_STRIP, ReorderMotion, Role, SHADOW_ROOM,
-    SIDE_LABEL_MAX, START_ID, Stage, StageKey, TRIM_DELAY_MS, TRIM_TIMER, place, window_id,
-    window_of,
+    LEAVE_HALO, RANGE_IN_ICONS, REORDER_DURATION, REVEAL_STRIP, ReorderMotion, Role, SEARCH_ID,
+    SHADOW_ROOM, SIDE_LABEL_MAX, START_ID, Stage, StageKey, TRIM_DELAY_MS, TRIM_TIMER, place,
+    window_id, window_of,
 };
 
 /// Minimum screen-edge padding needed for open-app indicator dots when enabled.
@@ -128,6 +128,10 @@ impl App {
         if self.config.search.launchpad() {
             entries.insert(0, icon(LAUNCHPAD_ID, Role::Launchpad, false));
         }
+        // Fork: Search beside Start, as on the Windows 11 taskbar.
+        if self.config.show_start && self.config.search.enabled {
+            entries.insert(0, icon(SEARCH_ID, Role::Search, false));
+        }
         if self.config.show_start {
             entries.insert(0, icon(START_ID, Role::Start, false));
         }
@@ -197,6 +201,15 @@ impl App {
         self.refresh()
     }
 
+    /// Fork: the dock id of the app whose window is in front.
+    pub(super) fn focused_app(&self) -> Option<String> {
+        let foreground = muelle_shell::tracker::foreground_window();
+        self.windows
+            .iter()
+            .find(|window| window.hwnd == foreground)
+            .map(|window| window.app_id.clone())
+    }
+
     pub(super) fn refresh(&mut self) -> Result<()> {
         if let Some(bar) = &mut self.menubar
             && let Err(error) = bar.refresh(&self.gfx)
@@ -244,6 +257,7 @@ impl App {
             weather_compact: self.config.weather_compact,
             tiles: self.icon_tiles(),
             entries: self.entries_on_display(monitor.screen),
+            focused: self.focused_app(),
         };
         if self.stage.as_ref().is_some_and(|stage| stage.key == key) {
             self.sync_dock_mirrors(monitor.screen)?;
@@ -430,6 +444,7 @@ impl App {
             ),
             dock.height,
         );
+        let focused = self.focused_app();
         let contents: Vec<SlotContent<'_>> = self
             .entries
             .iter()
@@ -446,6 +461,10 @@ impl App {
                     icon: asset.and_then(|asset| asset.icon.as_ref()),
                     label: asset.and_then(|asset| asset.label.as_ref()),
                     running: entry.running && self.config.show_indicators,
+                    focused: entry.running
+                        && self.config.show_indicators
+                        && focused.is_some()
+                        && entry.id == focused,
                     badge,
                 }
             })

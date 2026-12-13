@@ -46,6 +46,7 @@ pub(super) fn run_outside(outside: Outside) {
         Outside::Open(id) => submit(ShellAction::Open { id }),
         Outside::OpenStart => launcher::open_start_menu(),
         Outside::OpenLaunchpad => crate::search_worker::open_launchpad(),
+        Outside::OpenSearch => crate::search_worker::open(),
         Outside::Activate(windows) => launcher::activate(&windows),
         Outside::Minimize(windows) => launcher::minimize(&windows),
         Outside::Reveal(path) => submit(ShellAction::Reveal { path }),
@@ -602,7 +603,9 @@ impl App {
             Role::Separator => {
                 items.push(MenuItem::action(CMD_REMOVE_SEPARATOR, t.remove_from_dock));
             }
-            Role::Start | Role::Launchpad => items.push(MenuItem::action(CMD_OPEN, t.open)),
+            Role::Start | Role::Search | Role::Launchpad => {
+                items.push(MenuItem::action(CMD_OPEN, t.open));
+            }
             Role::Window => {
                 items.push(MenuItem::action(CMD_OPEN, t.open));
                 items.push(MenuItem::Separator);
@@ -745,6 +748,7 @@ impl App {
             }
             CMD_OPEN if role == Role::Start => Some(Outside::OpenStart),
             CMD_OPEN if role == Role::Launchpad => Some(Outside::OpenLaunchpad),
+            CMD_OPEN if role == Role::Search => Some(Outside::OpenSearch),
             CMD_OPEN if role == Role::Window => {
                 window_of(&id).and_then(|hwnd| self.activating(vec![hwnd]))
             }
