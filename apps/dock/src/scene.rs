@@ -54,6 +54,9 @@ pub struct Theme {
     sheen: u8,
     /// The rim's brightness at its corners and sides (see `GlassSurface`).
     rim: [u8; 4],
+    /// Fork: corner radius as a share of the dock's height (Midnight is the
+    /// flat PixelPerch-style bar with small corners).
+    round: f32,
     separator: Color,
     shadow: Color,
     indicator: Color,
@@ -124,7 +127,8 @@ impl Theme {
                 pick(rgba(245, 249, 255, 36), rgba(230, 234, 240, 255))
             }
             (Material::LiquidGlass, false) => pick(rgba(22, 28, 38, 68), rgba(34, 40, 50, 255)),
-            (Material::Midnight, _) => pick(rgba(8, 12, 26, 118), rgba(14, 18, 30, 255)),
+            // Fork: a flat, quiet dark bar, as PixelPerch's.
+            (Material::Midnight, _) => pick(rgba(30, 30, 34, 205), rgba(32, 32, 36, 255)),
         };
         let (sheen, rim) = match (material, light) {
             (Material::Standard, _) => (38, [150, 40, 30, 105]),
@@ -135,8 +139,9 @@ impl Theme {
             (Material::LiquidGlass, _) if !translucent => (0, [100, 30, 25, 70]),
             (Material::LiquidGlass, true) => (76, [245, 95, 25, 220]),
             (Material::LiquidGlass, false) => (60, [220, 70, 20, 185]),
-            (Material::Midnight, _) if !translucent => (0, [110, 32, 24, 80]),
-            (Material::Midnight, _) => (48, [200, 70, 30, 170]),
+            // Fork: no shine; a faint, even edge.
+            // PixelPerch's rim: white at 10%.
+            (Material::Midnight, _) => (0, [26, 26, 26, 26]),
         };
         let panel_tint = match (material, light) {
             // A single translucent coating over the native blur. Do not add
@@ -148,13 +153,19 @@ impl Theme {
             (Material::Clear, _) => pick(rgba(24, 24, 28, 112), tint),
             (Material::LiquidGlass, true) => pick(rgba(245, 249, 255, 132), tint),
             (Material::LiquidGlass, false) => pick(rgba(26, 32, 42, 120), tint),
-            (Material::Midnight, _) => pick(rgba(12, 16, 32, 150), tint),
+            (Material::Midnight, _) => pick(rgba(32, 32, 36, 160), tint),
         };
         Self {
             light,
             glass,
             tint,
-            lens: matches!(material, Material::LiquidGlass | Material::Midnight) && translucent,
+            lens: material == Material::LiquidGlass && translucent,
+            // 0: PixelPerch's fixed 14-px corners.
+            round: if material == Material::Midnight {
+                0.0
+            } else {
+                0.36
+            },
             coating: if material == Material::Midnight {
                 &MIDNIGHT_COATING
             } else {
@@ -174,7 +185,7 @@ impl Theme {
                 rgba(0, 0, 0, 96)
             },
             indicator: if material == Material::Midnight {
-                rgba(120, 185, 255, 240)
+                rgba(190, 190, 196, 200)
             } else if light {
                 rgba(0, 0, 0, 170)
             } else {
@@ -203,7 +214,7 @@ impl Theme {
                 pick(rgba(245, 249, 255, 112), rgba(236, 240, 246, 255))
             }
             (Material::LiquidGlass, false) => pick(rgba(22, 28, 38, 136), rgba(30, 36, 46, 255)),
-            (Material::Midnight, _) => pick(rgba(8, 12, 24, 160), rgba(14, 18, 28, 255)),
+            (Material::Midnight, _) => pick(rgba(28, 28, 32, 215), rgba(30, 30, 34, 255)),
         };
         Self {
             tint,
@@ -1258,6 +1269,10 @@ pub struct Scene {
     /// Fork: the highlight behind the hovered icon.
     hover: ShapeVisual,
     hover_geometry: CompositionRoundedRectangleGeometry,
+    /// Fork: the tile behind the app in front, and which slot that is.
+    active: ShapeVisual,
+    active_geometry: CompositionRoundedRectangleGeometry,
+    focused_index: Option<usize>,
     indicators: Vec<Option<(ShapeVisual, f32, f32)>>,
     labels: Vec<Option<Label>>,
     remove_label: Option<Label>,
@@ -1290,7 +1305,11 @@ impl Scene {
             frame,
             ..
         } = *input;
-        let radius = layout.height * 0.36;
+        let radius = if theme.round == 0.0 {
+            (14.0 * scale).min(layout.height / 2.0)
+        } else {
+            layout.height * theme.round
+        };
 
         let root = c.CreateContainerVisual()?;
         root.SetRelativeSizeAdjustment(v2(1.0, 1.0))?;
@@ -1346,23 +1365,33 @@ impl Scene {
         // Fork: a soft rounded square behind the icon under the pointer, as
         // on the Windows 11 taskbar; it glides from icon to icon.
         let hover_geometry = c.CreateRoundedRectangleGeometry()?;
-        hover_geometry.SetCornerRadius(v2(8.0 * scale, 8.0 * scale))?;
         let hover_shape = c.CreateSpriteShapeWithGeometry(&hover_geometry)?;
-        hover_shape.SetFillBrush(&c.CreateColorBrushWithColor(if theme.light {
-            Color {
-                A: 20,
-                R: 0,
-                G: 0,
-                B: 0,
-            }
-        } else {
-            Color {
-                A: 28,
-                R: 255,
-                G: 255,
-                B: 255,
-            }
-        })?)?;
+        // PixelPerch: the ink at 10% (hover) and 12% (the app in front).
+        let wash = |alpha: u8| -> Result<_> {
+            Ok(c.CreateColorBrushWithColor(if theme.light {
+                Color {
+                    A: alpha,
+                    R: 0,
+                    G: 0,
+                    B: 0,
+                }
+            } else {
+                Color {
+                    A: alpha,
+                    R: 255,
+                    G: 255,
+                    B: 255,
+                }
+            })?)
+        };
+        hover_shape.SetFillBrush(&wash(0x1A)?)?;
+        let active_geometry = c.CreateRoundedRectangleGeometry()?;
+        let active_shape = c.CreateSpriteShapeWithGeometry(&active_geometry)?;
+        active_shape.SetFillBrush(&wash(0x1E)?)?;
+        let active = c.CreateShapeVisual()?;
+        active.Shapes()?.Append(&active_shape)?;
+        active.SetIsVisible(false)?;
+        let focused_index = input.contents.iter().position(|item| item.focused);
         let hover = c.CreateShapeVisual()?;
         hover.Shapes()?.Append(&hover_shape)?;
         hover.SetIsVisible(false)?;
@@ -1379,6 +1408,7 @@ impl Scene {
             hover.SetImplicitAnimations(&implicit)?;
         }
         children.InsertAtBottom(&hover)?;
+        children.InsertAtBottom(&active)?;
 
         // Below the icons: it frames the one under the dragged app.
         let merge_stroke = (2.0 * scale).max(1.0);
@@ -1468,6 +1498,9 @@ impl Scene {
             merge_stroke,
             hover,
             hover_geometry,
+            active,
+            active_geometry,
+            focused_index,
             raised: Cell::new(None),
             slots,
             badges,
@@ -1640,6 +1673,9 @@ impl Scene {
                     height: rect.height + 2.0 * pad,
                 });
                 let size = v2(fit(spot.width), fit(spot.height));
+                // PixelPerch's 7-px corners on a 28-px tile.
+                let corner = size.X.min(size.Y) * 0.25;
+                self.hover_geometry.SetCornerRadius(v2(corner, corner))?;
                 self.hover_geometry.SetSize(size)?;
                 self.hover.SetSize(size)?;
                 let was_shown = self.hover.IsVisible()?;
@@ -1657,6 +1693,30 @@ impl Scene {
                 self.hover.SetIsVisible(true)?;
             }
             None => self.hover.SetIsVisible(false)?,
+        }
+        match self
+            .focused_index
+            .filter(|_| drag.is_none())
+            .and_then(|index| Some((index, state.rects.get(index)?)))
+        {
+            Some((index, rect)) => {
+                let pad = 5.0 * self.scale;
+                let lift = lifts.get(index).copied().unwrap_or(0.0);
+                let spot = place(Rect {
+                    x: rect.x - pad,
+                    y: rect.y - lift - pad,
+                    width: rect.width + 2.0 * pad,
+                    height: rect.height + 2.0 * pad,
+                });
+                let size = v2(fit(spot.width), fit(spot.height));
+                let corner = size.X.min(size.Y) * 0.25;
+                self.active_geometry.SetCornerRadius(v2(corner, corner))?;
+                self.active_geometry.SetSize(size)?;
+                self.active.SetSize(size)?;
+                self.active.SetOffset(v3(fit(spot.x), fit(spot.y)))?;
+                self.active.SetIsVisible(true)?;
+            }
+            None => self.active.SetIsVisible(false)?,
         }
 
         for (index, rect) in state.rects.iter().enumerate() {

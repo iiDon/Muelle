@@ -940,6 +940,28 @@ pub fn user_locale() -> Option<String> {
 }
 
 /// The date as `picture` lays it out and the time without seconds, now.
+/// Fork: the time ("7:39 PM") and the short date ("12/13/2026") as the
+/// user's locale writes them, as the Windows taskbar shows them.
+#[must_use]
+pub fn short_time_date() -> (String, String) {
+    use windows::Win32::Globalization::{
+        DATE_SHORTDATE, GetDateFormatEx, GetTimeFormatEx, TIME_NOSECONDS,
+    };
+    let mut date = [0u16; 64];
+    let mut time = [0u16; 32];
+    // SAFETY: The buffers live for the calls, which return the length written
+    // including the terminator (0 on failure).
+    let (date_len, time_len) = unsafe {
+        (
+            GetDateFormatEx(None, DATE_SHORTDATE, None, None, Some(&mut date), None),
+            GetTimeFormatEx(None, TIME_NOSECONDS, None, None, Some(&mut time)),
+        )
+    };
+    let text =
+        |buffer: &[u16], len: i32| String::from_utf16_lossy(&buffer[..(len - 1).max(0) as usize]);
+    (text(&time, time_len), text(&date, date_len))
+}
+
 fn now_text(picture: windows::core::PCWSTR) -> (String, String) {
     use windows::Win32::Globalization::{GetDateFormatEx, GetTimeFormatEx, TIME_NOSECONDS};
     let mut date = [0u16; 64];

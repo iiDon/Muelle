@@ -13,8 +13,31 @@ use windows::{
 };
 use windows_numerics::Vector2;
 
+/// Fork: PixelPerch's tail of the bar, in its units (DIP at a 28-px icon):
+/// divider 13, chevron 26, mic 30, network 30, volume 30, settings 30,
+/// clock 74.
+pub const STATUS_UNITS: f32 = 233.0;
+/// Where the clock starts in those units; before it, the status icons.
+pub const CLOCK_FROM: f32 = 159.0;
+
+static STATUS_TRAY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the clock card carries PixelPerch's status icons (the flat
+/// Midnight bar).
+pub fn status_tray() -> bool {
+    STATUS_TRAY.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+pub fn set_status_tray(on: bool) {
+    STATUS_TRAY.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// The clock as it reads now.
 pub struct Face {
+    /// Fork: "7:39 PM" and "12/13/2026", for the status-tray layout.
+    short_time: String,
+    short_date: String,
+    network: char,
     time: String,
     marker: String,
     /// "Mar, 8 dic." beside the weather; "8 dic." on a narrow side Dock.
@@ -30,7 +53,21 @@ impl Face {
         } else {
             w!("ddd, d MMM")
         });
+        let (short_time, short_date) = system::short_time_date();
+        let network = match muelle_shell::status::network() {
+            muelle_shell::status::Network::Ethernet => '\u{E839}',
+            muelle_shell::status::Network::Wifi { bars, .. } => match bars {
+                0 | 1 => '\u{E871}',
+                2 => '\u{E872}',
+                3 => '\u{E873}',
+                _ => '\u{E701}',
+            },
+            _ => '\u{E701}',
+        };
         Self {
+            short_time,
+            short_date,
+            network,
             time: lines.time,
             marker: lines.marker,
             // "ma., 8 dic." reads as "Ma, 8 dic": abbreviations need no dots
@@ -38,6 +75,90 @@ impl Face {
             date: lines.date.replace('.', ""),
             long_date: system::long_date(),
         }
+    }
+}
+
+impl Face {
+    /// Fork: PixelPerch's tail: a faint divider, the chevron, mic, network,
+    /// volume and settings glyphs, then the time over the short date.
+    fn paint_status(
+        &self,
+        gfx: &Gfx,
+        root: &ContainerVisual,
+        size: Vector2,
+        ink: Ink,
+    ) -> Result<()> {
+        let (width, height) = (size.X, size.Y);
+        // One PixelPerch unit, in pixels.
+        let d = width / STATUS_UNITS;
+        let dim = if matches!(ink, Ink::Dark) {
+            Color {
+                A: 80,
+                R: 0,
+                G: 0,
+                B: 0,
+            }
+        } else {
+            Color {
+                A: 80,
+                R: 255,
+                G: 255,
+                B: 255,
+            }
+        };
+        // The divider: 1 wide, 40% of the height, from 30% down.
+        let line = gfx.compositor.CreateSpriteVisual()?;
+        line.SetSize(Vector2::new(
+            (1.0 * d).max(1.0).round(),
+            (height * 0.4).round(),
+        ))?;
+        line.SetOffset(windows_numerics::Vector3::new(
+            (6.5 * d).round(),
+            (height * 0.3).round(),
+            0.0,
+        ))?;
+        line.SetBrush(&gfx.compositor.CreateColorBrushWithColor(dim)?)?;
+        root.Children()?.InsertAtTop(&line)?;
+        // Glyph cells: (start, width, glyph, size).
+        let cells = [
+            (13.0, 26.0, '\u{E96D}', 12.0),
+            (39.0, 30.0, '\u{E720}', 15.0),
+            (69.0, 30.0, self.network, 15.0),
+            (99.0, 30.0, '\u{E994}', 15.0),
+            (129.0, 30.0, '\u{E9E9}', 15.0),
+        ];
+        for (start, cell, glyph, font) in cells {
+            // `glyph_brush` draws a 15-pt glyph in an 18-unit box.
+            let brush = gfx.glyph_brush(&[(glyph, 1.0)], font * d / 15.0, ink)?;
+            let x = (start + cell / 2.0) * d - brush.width / 2.0;
+            let y = (height - brush.height) / 2.0;
+            label(gfx, root, brush, x.round(), y.round(), 1.0)?;
+        }
+        // The clock: two 16-unit lines of 12-unit text, centred.
+        let room = 74.0 * d;
+        let time = gfx.text_brush_fitted(&self.short_time, d, 12.0, false, ink, room)?;
+        let date = gfx.text_brush_fitted(&self.short_date, d, 12.0, false, ink, room)?;
+        let middle = height / 2.0;
+        let centre = (CLOCK_FROM + 37.0) * d;
+        let (tw, th) = (time.width, time.height);
+        let (dw, dh) = (date.width, date.height);
+        label(
+            gfx,
+            root,
+            time,
+            (centre - tw / 2.0).round(),
+            (middle - 8.0 * d - th / 2.0).round(),
+            1.0,
+        )?;
+        label(
+            gfx,
+            root,
+            date,
+            (centre - dw / 2.0).round(),
+            (middle + 8.0 * d - dh / 2.0).round(),
+            0.62,
+        )?;
+        Ok(())
     }
 }
 
@@ -67,12 +188,18 @@ impl Paint for Face {
                 Ink::Light,
             )
         };
-        let tile = gfx.compositor.CreateSpriteVisual()?;
-        tile.SetSize(size)?;
-        tile.SetBrush(&gfx.compositor.CreateColorBrushWithColor(tint)?)?;
-        root.Children()?.InsertAtTop(&tile)?;
+        // Fork: on the flat Midnight bar the clock is plain text, no tile.
+        if key.look.material != crate::appearance::Material::Midnight {
+            let tile = gfx.compositor.CreateSpriteVisual()?;
+            tile.SetSize(size)?;
+            tile.SetBrush(&gfx.compositor.CreateColorBrushWithColor(tint)?)?;
+            root.Children()?.InsertAtTop(&tile)?;
+        }
 
         let compact = key.placement.compact;
+        if !compact && status_tray() {
+            return self.paint_status(gfx, root, size, ink);
+        }
         let u = if compact { width } else { height } / 48.0;
         let room = (width - 8.0 * u).max(1.0);
         let fit = |text: &str, font: f32, bold: bool| {
@@ -118,6 +245,9 @@ impl Paint for Face {
     }
 
     fn caption(&self, _key: Key) -> String {
+        if status_tray() {
+            return format!("{}, {}", self.short_time, self.long_date);
+        }
         if self.marker.is_empty() {
             format!("{}, {}", self.time, self.long_date)
         } else {

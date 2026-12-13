@@ -26,6 +26,11 @@ pub fn card_length(widget: DockWidget, icon: f32, edge: DockEdge, compact: bool)
         (DockWidget::Weather, false) if compact => 2.4,
         (DockWidget::Weather, false) => 4.0,
         (DockWidget::Clock, true) => 1.5,
+        // Fork: the status icons and clock of PixelPerch's bar, 233 of
+        // its 28-unit icons' units (see `clock::STATUS_UNITS`).
+        (DockWidget::Clock, false) if crate::clock::status_tray() => {
+            crate::clock::STATUS_UNITS / 28.0
+        }
         (DockWidget::Clock, false) => 2.2,
         (DockWidget::Unknown, _) => 0.0,
     }

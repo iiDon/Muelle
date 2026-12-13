@@ -169,7 +169,7 @@ impl App {
                 };
                 let icon = self
                     .gfx
-                    .glyph_brush(&[('\u{E721}', 1.0)], wanted as f32 * 0.62 / 18.0, ink)
+                    .glyph_brush(&[('\u{E721}', 1.0)], wanted as f32 / 18.0, ink)
                     .ok()
                     .map(|label| label.brush);
                 let label_text = "Search".to_owned();
@@ -213,7 +213,11 @@ impl App {
                 } else {
                     0.08
                 };
-                let icon = self.gfx.start_brush(wanted, inset).ok();
+                let icon = if self.config.appearance == muelle_config::Appearance::Midnight {
+                    self.gfx.windows_logo_brush(wanted).ok()
+                } else {
+                    self.gfx.start_brush(wanted, inset).ok()
+                };
                 let (label, label_text) = kept.remove(id).unwrap_or_else(|| {
                     let label_text = text().start.to_owned();
                     (

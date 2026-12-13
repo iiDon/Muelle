@@ -1204,6 +1204,58 @@ impl Gfx {
 
     /// `margin`: the tile's inset as a fraction of `side`, the other tiles'
     /// while every icon is on one (`tiles::INSET`).
+    /// Fork: PixelPerch's Start: the Windows logo alone, four rounded panes
+    /// in four blues, 16 of a 20-unit icon.
+    pub fn windows_logo_brush(&self, side: u32) -> Result<CompositionSurfaceBrush> {
+        let size = side as f32;
+        self.draw(side, side, |dc| {
+            let logo = (size * 0.8).round();
+            let gap = (logo * 1.5 / 16.0).max(1.0);
+            let pane = (logo - gap) / 2.0;
+            let radius = logo * 1.5 / 16.0;
+            let origin = ((size - logo) / 2.0).round();
+            let colours = [
+                rgb(0x4C as f32 / 255.0, 0xC2 as f32 / 255.0, 1.0, 1.0),
+                rgb(
+                    0x2B as f32 / 255.0,
+                    0xA4 as f32 / 255.0,
+                    0xF5 as f32 / 255.0,
+                    1.0,
+                ),
+                rgb(
+                    0x1A as f32 / 255.0,
+                    0x92 as f32 / 255.0,
+                    0xEC as f32 / 255.0,
+                    1.0,
+                ),
+                rgb(0.0, 0x78 as f32 / 255.0, 0xD4 as f32 / 255.0, 1.0),
+            ];
+            for (index, colour) in colours.iter().enumerate() {
+                let (row, column) = ((index / 2) as f32, (index % 2) as f32);
+                let left = origin + column * (pane + gap);
+                let top = origin + row * (pane + gap);
+                // SAFETY: The brush lives for the drawing call.
+                unsafe {
+                    let brush = dc.CreateSolidColorBrush(colour, None)?;
+                    dc.FillRoundedRectangle(
+                        &D2D1_ROUNDED_RECT {
+                            rect: D2D_RECT_F {
+                                left,
+                                top,
+                                right: left + pane,
+                                bottom: top + pane,
+                            },
+                            radiusX: radius,
+                            radiusY: radius,
+                        },
+                        &brush,
+                    );
+                }
+            }
+            Ok(())
+        })
+    }
+
     pub fn start_brush(&self, side: u32, margin: f32) -> Result<CompositionSurfaceBrush> {
         let size = side as f32;
         self.draw(side, side, |dc| {

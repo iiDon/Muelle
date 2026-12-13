@@ -212,6 +212,10 @@ impl App {
     }
 
     pub(super) fn refresh(&mut self) -> Result<()> {
+        // Fork: the flat Midnight bar carries PixelPerch's status icons.
+        crate::clock::set_status_tray(
+            self.config.appearance == muelle_config::Appearance::Midnight,
+        );
         if let Some(bar) = &mut self.menubar
             && let Err(error) = bar.refresh(&self.gfx)
         {

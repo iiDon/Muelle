@@ -314,6 +314,21 @@ impl App {
             x: (r.left + r.right) / 2,
             y: r.top,
         };
+        // Fork: the status icons before the clock open Quick Settings.
+        if event == event::CLICK && crate::clock::status_tray() {
+            let mut cursor = POINT::default();
+            // SAFETY: Reads the pointer position.
+            let _ = unsafe { windows::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut cursor) };
+            let split = r.left
+                + ((r.right - r.left) as f32 * crate::clock::CLOCK_FROM
+                    / crate::clock::STATUS_UNITS) as i32;
+            if cursor.x < split {
+                if let Some(bar) = &mut self.menubar {
+                    bar.open_quick_settings_from_dock(&self.gfx)?;
+                }
+                return Ok(None);
+            }
+        }
         if event == event::CLICK {
             // What the menu bar's clock opens: the calendar, or the app the
             // user chose for it. The calendar opens where Windows puts it, at
