@@ -858,14 +858,6 @@ impl MenuBar {
         self.open_icon_panel(gfx, Island::Network)
     }
 
-    /// Fork: the dock's status icons open the same Quick Settings.
-    pub(crate) fn open_quick_settings_from_dock(&mut self, gfx: &Gfx) -> Result<()> {
-        if self.panel == Some(Island::QuickSettings) {
-            return Ok(());
-        }
-        self.open_quick_settings_panel(gfx)
-    }
-
     /// Fork: Muelle's Quick Settings under the control-center icon.
     pub(super) fn open_quick_settings_panel(&mut self, gfx: &Gfx) -> Result<()> {
         let window = self.hwnd.0 as isize;

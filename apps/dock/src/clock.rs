@@ -14,16 +14,16 @@ use windows::{
 use windows_numerics::Vector2;
 
 /// Fork: PixelPerch's tail of the bar, in its units (DIP at a 28-px icon):
-/// divider 13, chevron 26, mic 30, network 30, volume 30, settings 30,
-/// clock 74.
-pub const STATUS_UNITS: f32 = 233.0;
-/// Where the clock starts in those units; before it, the status icons.
-pub const CLOCK_FROM: f32 = 159.0;
+/// divider 13, clock 74. Its status icons are left out: the menu bar at the
+/// top already has them.
+pub const STATUS_UNITS: f32 = 87.0;
+/// Where the clock starts in those units; before it, the divider.
+pub const CLOCK_FROM: f32 = 13.0;
 
 static STATUS_TRAY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Whether the clock card carries PixelPerch's status icons (the flat
-/// Midnight bar).
+/// Whether the clock card is PixelPerch's plain clock after a divider (the
+/// flat Midnight bar).
 pub fn status_tray() -> bool {
     STATUS_TRAY.load(std::sync::atomic::Ordering::Relaxed)
 }
@@ -37,7 +37,6 @@ pub struct Face {
     /// Fork: "7:39 PM" and "12/13/2026", for the status-tray layout.
     short_time: String,
     short_date: String,
-    network: char,
     time: String,
     marker: String,
     /// "Mar, 8 dic." beside the weather; "8 dic." on a narrow side Dock.
@@ -54,20 +53,9 @@ impl Face {
             w!("ddd, d MMM")
         });
         let (short_time, short_date) = system::short_time_date();
-        let network = match muelle_shell::status::network() {
-            muelle_shell::status::Network::Ethernet => '\u{E839}',
-            muelle_shell::status::Network::Wifi { bars, .. } => match bars {
-                0 | 1 => '\u{E871}',
-                2 => '\u{E872}',
-                3 => '\u{E873}',
-                _ => '\u{E701}',
-            },
-            _ => '\u{E701}',
-        };
         Self {
             short_time,
             short_date,
-            network,
             time: lines.time,
             marker: lines.marker,
             // "ma., 8 dic." reads as "Ma, 8 dic": abbreviations need no dots
@@ -79,8 +67,8 @@ impl Face {
 }
 
 impl Face {
-    /// Fork: PixelPerch's tail: a faint divider, the chevron, mic, network,
-    /// volume and settings glyphs, then the time over the short date.
+    /// Fork: PixelPerch's tail: a faint divider, then the time over the
+    /// short date.
     fn paint_status(
         &self,
         gfx: &Gfx,
@@ -119,21 +107,6 @@ impl Face {
         ))?;
         line.SetBrush(&gfx.compositor.CreateColorBrushWithColor(dim)?)?;
         root.Children()?.InsertAtTop(&line)?;
-        // Glyph cells: (start, width, glyph, size).
-        let cells = [
-            (13.0, 26.0, '\u{E96D}', 12.0),
-            (39.0, 30.0, '\u{E720}', 15.0),
-            (69.0, 30.0, self.network, 15.0),
-            (99.0, 30.0, '\u{E994}', 15.0),
-            (129.0, 30.0, '\u{E9E9}', 15.0),
-        ];
-        for (start, cell, glyph, font) in cells {
-            // `glyph_brush` draws a 15-pt glyph in an 18-unit box.
-            let brush = gfx.glyph_brush(&[(glyph, 1.0)], font * d / 15.0, ink)?;
-            let x = (start + cell / 2.0) * d - brush.width / 2.0;
-            let y = (height - brush.height) / 2.0;
-            label(gfx, root, brush, x.round(), y.round(), 1.0)?;
-        }
         // The clock: two 16-unit lines of 12-unit text, centred.
         let room = 74.0 * d;
         let time = gfx.text_brush_fitted(&self.short_time, d, 12.0, false, ink, room)?;
