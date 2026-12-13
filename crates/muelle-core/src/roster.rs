@@ -508,6 +508,32 @@ impl Roster {
     }
 }
 
+/// Fork: the pin that a self-updating app's running program belongs to.
+///
+/// Apps such as Discord or Claude are pinned by a launcher
+/// (`...\\discord\\discord.exe`) but run from a version folder below it
+/// (`...\\discord\\app-1.0.9\\discord.exe`). Ids are lowercased paths.
+/// Matches a pin with the same file name whose folder holds the running
+/// program at most two folders deeper.
+#[must_use]
+pub fn versioned_pin<'a>(running: &str, pins: &'a [String]) -> Option<&'a String> {
+    let (run_dir, file) = running.rsplit_once('\\')?;
+    if !file.ends_with(".exe") || pins.iter().any(|pin| pin == running) {
+        return None;
+    }
+    pins.iter().find(|pin| {
+        let Some((pin_dir, pin_file)) = pin.rsplit_once('\\') else {
+            return false;
+        };
+        pin_file == file
+            && !pin_dir.is_empty()
+            && run_dir.len() > pin_dir.len() + 1
+            && run_dir.starts_with(pin_dir)
+            && run_dir.as_bytes()[pin_dir.len()] == b'\\'
+            && run_dir[pin_dir.len() + 1..].matches('\\').count() < 2
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1009,5 +1035,20 @@ mod tests {
             }]);
         assert_eq!(roster.pinned(), ["a", "b"]);
         assert!(roster.recent().is_empty());
+    }
+
+    #[test]
+    fn versioned_pin_matches_self_updating_apps() {
+        let pins = vec![
+            r"c:\users\x\appdata\local\discord\discord.exe".to_owned(),
+            r"c:\program files\app\app.exe".to_owned(),
+        ];
+        let running = r"c:\users\x\appdata\local\discord\phoenix-2.0.1\discord.exe";
+        assert_eq!(versioned_pin(running, &pins), Some(&pins[0]));
+        // the pin itself, another file name, or too deep: no match
+        assert_eq!(versioned_pin(&pins[0], &pins), None);
+        assert_eq!(versioned_pin(r"c:\users\x\appdata\local\discord\app-1\update.exe", &pins), None);
+        assert_eq!(versioned_pin(r"c:\program files\app\a\b\c\app.exe", &pins), None);
+        assert_eq!(versioned_pin(r"c:\program files\apple\app.exe", &pins), None);
     }
 }

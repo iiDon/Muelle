@@ -36,12 +36,13 @@ fn decode_menu_bar(stored: u8) -> Option<Appearance> {
     (stored != SAME).then(|| decode(stored))
 }
 
-const CHOICES: [Appearance; 6] = [
+const CHOICES: [Appearance; 7] = [
     Appearance::Light,
     Appearance::Dark,
     Appearance::Frosted,
     Appearance::Clear,
     Appearance::LiquidGlass,
+    Appearance::Midnight,
     Appearance::Auto,
 ];
 

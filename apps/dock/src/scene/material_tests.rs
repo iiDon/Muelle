@@ -52,7 +52,8 @@ fn bar_popups_preserve_explicit_materials_and_readable_solid_fallbacks() {
                 assert_eq!(popup.sheen, expected.sheen);
                 assert_eq!(
                     popup.lens,
-                    material == Material::LiquidGlass && glass.is_translucent()
+                    matches!(material, Material::LiquidGlass | Material::Midnight)
+                        && glass.is_translucent()
                 );
                 assert_eq!(popup.panel_tint.A == 255, !glass.is_translucent());
             }

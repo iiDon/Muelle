@@ -236,8 +236,9 @@ pub struct Config {
     pub separate_pinned: bool,
     /// Icons bounce while the app they open is starting.
     pub bounce_on_open: bool,
-    /// The mascot comes out for moments worth it (an AI plan resetting or
-    /// running out, the charger, energy saver).
+    /// Fork: the mascot is removed from the UI. Always off; a saved `true`
+    /// is ignored so it can never come back.
+    #[serde(skip_deserializing)]
     pub mascot: bool,
     /// Which one: Claude's crab by default, the cat, the fox, the capybara,
     /// the mochi or the girl.
@@ -600,6 +601,8 @@ pub enum Appearance {
     /// Neutral lens-like glass. Older Aurora preferences migrate on read.
     #[serde(rename = "liquidGlass", alias = "aurora")]
     LiquidGlass,
+    /// Fork theme: deep blue-black glass with a cool edge glow. Always dark.
+    Midnight,
     /// Follow Windows' light or dark mode. Also what a theme added by a newer
     /// version reads as (serde needs this fallback last).
     #[default]
@@ -1001,7 +1004,7 @@ impl Default for Config {
             show_recents: true,
             separate_pinned: true,
             bounce_on_open: true,
-            mascot: true,
+            mascot: false,
             mascot_character: MascotCharacter::Santa,
             mascot_always_visible: true,
             mascot_break_reminder: false,
@@ -1852,10 +1855,16 @@ mod tests {
     }
 
     #[test]
-    fn santa_is_enabled_by_default_without_replacing_saved_mascot_choices()
-    -> Result<(), serde_json::Error> {
+    fn mascot_is_always_off_in_this_fork() -> Result<(), serde_json::Error> {
+        assert!(!Config::default().mascot);
+        let saved: Config = serde_json::from_str(r#"{"mascot":true}"#)?;
+        assert!(!saved.mascot);
+        Ok(())
+    }
+
+    #[test]
+    fn saved_mascot_choices_still_parse() -> Result<(), serde_json::Error> {
         assert_eq!(Config::default().mascot_character, MascotCharacter::Santa);
-        assert!(Config::default().mascot);
         assert!(!Config::default().mascot_break_reminder);
         let saved: Config = serde_json::from_str(r#"{"mascot":false,"mascotCharacter":"crab"}"#)?;
         assert!(!saved.mascot);

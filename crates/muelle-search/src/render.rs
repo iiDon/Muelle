@@ -248,6 +248,7 @@ fn tint(material: Material, dark: bool) -> ((u8, u8, u8), f32) {
         (Material::Clear, _) => ((22, 22, 26), 0.52),
         (Material::LiquidGlass, false) => ((245, 249, 255), 0.5),
         (Material::LiquidGlass, true) => ((24, 30, 40), 0.56),
+        (Material::Midnight, _) => ((12, 16, 30), 0.62),
     }
 }
 

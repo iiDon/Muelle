@@ -49,7 +49,8 @@ export type Appearance =
   | "dark"
   | "frosted"
   | "clear"
-  | "liquidGlass";
+  | "liquidGlass"
+  | "midnight";
 export interface WeatherLocation {
   latitudeE2: number;
   longitudeE2: number;

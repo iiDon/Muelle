@@ -11,14 +11,17 @@ pub enum Material {
     Frosted,
     Clear,
     LiquidGlass,
+    /// Deep blue-black glass with a cool blue edge glow.
+    Midnight,
 }
 
 impl Material {
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::Standard,
         Self::Frosted,
         Self::Clear,
         Self::LiquidGlass,
+        Self::Midnight,
     ];
 }
 
@@ -77,6 +80,7 @@ pub fn resolve(choice: Appearance, system_light: bool, host_backdrop: bool) -> L
         Appearance::Frosted => (Material::Frosted, system_light),
         Appearance::Clear => (Material::Clear, false),
         Appearance::LiquidGlass => (Material::LiquidGlass, system_light),
+        Appearance::Midnight => (Material::Midnight, false),
     };
     let glass = match (host_backdrop, choice) {
         (true, _) => Glass::Blurred,
@@ -108,6 +112,7 @@ mod tests {
                 Appearance::Frosted,
                 Appearance::Clear,
                 Appearance::LiquidGlass,
+                Appearance::Midnight,
             ] {
                 let look = resolve(explicit, system_light, false);
                 assert_eq!(look.glass, Glass::Translucent);
@@ -126,6 +131,7 @@ mod tests {
             Appearance::Frosted,
             Appearance::Clear,
             Appearance::LiquidGlass,
+            Appearance::Midnight,
         ] {
             for system_light in [false, true] {
                 let look = resolve(choice, system_light, true);
@@ -133,6 +139,15 @@ mod tests {
                 assert!(look.glass.has_backdrop());
                 assert!(look.glass.is_translucent());
             }
+        }
+    }
+
+    #[test]
+    fn midnight_is_always_dark_glass() {
+        for system_light in [false, true] {
+            let look = resolve(Appearance::Midnight, system_light, true);
+            assert_eq!(look.material, Material::Midnight);
+            assert!(!look.light);
         }
     }
 }

@@ -12,7 +12,6 @@ import {
   type DockHidingMode,
   type IconStyle,
   type GenieSpeed,
-  type MascotCharacter,
   type IslandStyle, type IslandPosition, type PlayerStyle,
   type UsageGrouping, type UsageGauge,
   type Language,
@@ -52,7 +51,7 @@ import {
 import { Card, FeatureTile, FeatureTiles, Row, Segmented, Select, Slider, SubRow, Toggle, VisualChoices } from "./controls";
 import {
   AccessoriesTilePreview, DisplaysTilePreview, DockClockPreview, DockDensityPreview, DockItemPreview, DockPreview, dockWidgets, HidingPreview, HoverPreview,
-  IslandPreview, MascotPreview, MenuIconPreview, MonitorTilePreview, MusicTilePreview, MusicVisualizerPreview, NotificationsTilePreview, PlayerStylePreview, SettingIcon,
+  IslandPreview, MenuIconPreview, MonitorTilePreview, MusicTilePreview, MusicVisualizerPreview, NotificationsTilePreview, PlayerStylePreview, SettingIcon,
   SpeedPreview, ThemePreview, UsageGaugePreview, UsageTilePreview, IconStylePreview, TintSwatches,
 } from "./visuals";
 import { type SectionId, SectionIcon } from "./icons";
@@ -768,46 +767,6 @@ export function App() {
                     onChange={(bounceOnOpen) => update({ bounceOnOpen })}
                   />
                 </Row>
-                <Row icon={<SettingIcon name="mascot" />} label={t.mascot} hint={t.mascotHint}>
-                  <Toggle
-                    label={t.mascot}
-                    checked={config.mascot}
-                    onChange={(mascot) => update({ mascot })}
-                  />
-                </Row>
-                <SubRow label={t.mascotCharacter} stacked open={config.mascot}>
-                  <VisualChoices<MascotCharacter>
-                    label={t.mascotCharacter}
-                    hideLabel
-                    columns={3}
-                    value={config.mascotCharacter ?? "santa"}
-                    options={[
-                      { value: "santa", label: t.mascotSanta, preview: <MascotPreview character="santa" enabled={animations && config.mascot} /> },
-                      { value: "crab", label: t.mascotCrab, preview: <MascotPreview character="crab" enabled={animations && config.mascot} /> },
-                      { value: "cat", label: t.mascotCat, preview: <MascotPreview character="cat" enabled={animations && config.mascot} /> },
-                      { value: "fox", label: t.mascotFox, preview: <MascotPreview character="fox" enabled={animations && config.mascot} /> },
-                      { value: "capybara", label: t.mascotCapybara, preview: <MascotPreview character="capybara" enabled={animations && config.mascot} /> },
-                      { value: "mochi", label: t.mascotMochi, preview: <MascotPreview character="mochi" enabled={animations && config.mascot} /> },
-                      { value: "girl", label: t.mascotGirl, preview: <MascotPreview character="girl" enabled={animations && config.mascot} /> },
-                    ]}
-                    onChange={(mascotCharacter) => update({ mascotCharacter }, true)}
-                    onReselect={(mascotCharacter) => update({ mascotCharacter }, true)}
-                  />
-                </SubRow>
-                <SubRow label={t.mascotAlwaysVisible} hint={t.mascotAlwaysVisibleHint} open={config.mascot}>
-                  <Toggle
-                    label={t.mascotAlwaysVisible}
-                    checked={config.mascotAlwaysVisible ?? true}
-                    onChange={(mascotAlwaysVisible) => update({ mascotAlwaysVisible })}
-                  />
-                </SubRow>
-                <SubRow label={t.mascotBreak} hint={t.mascotBreakHint} open={config.mascot}>
-                  <Toggle
-                    label={t.mascotBreak}
-                    checked={config.mascotBreakReminder ?? false}
-                    onChange={(mascotBreakReminder) => update({ mascotBreakReminder })}
-                  />
-                </SubRow>
                 <Row icon={<SettingIcon name="indicators" />} label={t.showIndicators}>
                   <Toggle
                     label={t.showIndicators}
@@ -1409,7 +1368,7 @@ const ICON_PROBLEM_TEXTS = {
   save: "menuBarIconSaveFailed",
 } as const satisfies Record<IconProblem, keyof Texts>;
 
-const THEMES: readonly Appearance[] = ["auto", "light", "dark", "frosted", "clear", "liquidGlass"];
+const THEMES: readonly Appearance[] = ["auto", "light", "dark", "frosted", "clear", "liquidGlass", "midnight"];
 
 function themeName(t: Texts, theme: Appearance): string {
   switch (theme) {
@@ -1425,6 +1384,8 @@ function themeName(t: Texts, theme: Appearance): string {
       return t.themeClear;
     case "liquidGlass":
       return t.themeLiquidGlass;
+    case "midnight":
+      return t.themeMidnight;
   }
 }
 

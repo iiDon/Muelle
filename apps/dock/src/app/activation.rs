@@ -1014,6 +1014,15 @@ impl App {
         self.windows = self
             .tracker
             .list_with_workspaces(self.config.show_other_workspaces);
+        // Fork: self-updating apps (Discord, Claude...) are pinned by their
+        // launcher but run from a version folder under it. Count those
+        // windows as the pinned app, so it shows once, with a dot.
+        let pinned = self.roster.pinned();
+        for window in &mut self.windows {
+            if let Some(pin) = muelle_core::roster::versioned_pin(&window.app_id, pinned) {
+                window.app_id = pin.clone();
+            }
+        }
         let changed = muelle_shell::browser_profiles::take_changed();
         for id in &changed {
             self.icons.invalidate(id);

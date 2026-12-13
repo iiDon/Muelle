@@ -45,6 +45,8 @@ pub struct Theme {
     tint: Color,
     /// A neutral, static optical coating; no capture, shader or animation loop.
     lens: bool,
+    /// The gradient stops of that coating (Liquid Glass or Midnight).
+    coating: &'static [(f32, Color)],
     /// Shared text-panel tint over the native blurred backdrop,
     /// with a denser frosted preset and a lighter clear/liquid coating.
     panel_tint: Color,
@@ -59,6 +61,16 @@ pub struct Theme {
 
 /// Highlights at opposing edges and a quiet centre approximate curved glass.
 /// These compositor stops are allocated only when a surface is built.
+/// Midnight's coating: a cool blue glow along the top edge, a clear middle
+/// and a faint blue reflection at the bottom.
+const MIDNIGHT_COATING: [(f32, Color); 5] = [
+    (0.0, rgba(150, 195, 255, 70)),
+    (0.18, rgba(120, 160, 255, 16)),
+    (0.5, rgba(0, 0, 0, 0)),
+    (0.82, rgba(0, 0, 20, 30)),
+    (1.0, rgba(90, 140, 255, 40)),
+];
+
 const LENS_COATING: [(f32, Color); 5] = [
     (0.0, rgba(255, 255, 255, 76)),
     (0.22, rgba(255, 255, 255, 12)),
@@ -112,6 +124,7 @@ impl Theme {
                 pick(rgba(245, 249, 255, 36), rgba(230, 234, 240, 255))
             }
             (Material::LiquidGlass, false) => pick(rgba(22, 28, 38, 68), rgba(34, 40, 50, 255)),
+            (Material::Midnight, _) => pick(rgba(8, 12, 26, 118), rgba(14, 18, 30, 255)),
         };
         let (sheen, rim) = match (material, light) {
             (Material::Standard, _) => (38, [150, 40, 30, 105]),
@@ -122,6 +135,8 @@ impl Theme {
             (Material::LiquidGlass, _) if !translucent => (0, [100, 30, 25, 70]),
             (Material::LiquidGlass, true) => (76, [245, 95, 25, 220]),
             (Material::LiquidGlass, false) => (60, [220, 70, 20, 185]),
+            (Material::Midnight, _) if !translucent => (0, [110, 32, 24, 80]),
+            (Material::Midnight, _) => (48, [200, 70, 30, 170]),
         };
         let panel_tint = match (material, light) {
             // A single translucent coating over the native blur. Do not add
@@ -133,12 +148,18 @@ impl Theme {
             (Material::Clear, _) => pick(rgba(24, 24, 28, 112), tint),
             (Material::LiquidGlass, true) => pick(rgba(245, 249, 255, 132), tint),
             (Material::LiquidGlass, false) => pick(rgba(26, 32, 42, 120), tint),
+            (Material::Midnight, _) => pick(rgba(12, 16, 32, 150), tint),
         };
         Self {
             light,
             glass,
             tint,
-            lens: material == Material::LiquidGlass && translucent,
+            lens: matches!(material, Material::LiquidGlass | Material::Midnight) && translucent,
+            coating: if material == Material::Midnight {
+                &MIDNIGHT_COATING
+            } else {
+                &LENS_COATING
+            },
             panel_tint,
             sheen,
             rim,
@@ -152,7 +173,9 @@ impl Theme {
             } else {
                 rgba(0, 0, 0, 96)
             },
-            indicator: if light {
+            indicator: if material == Material::Midnight {
+                rgba(120, 185, 255, 240)
+            } else if light {
                 rgba(0, 0, 0, 170)
             } else {
                 rgba(255, 255, 255, 215)
@@ -180,6 +203,7 @@ impl Theme {
                 pick(rgba(245, 249, 255, 112), rgba(236, 240, 246, 255))
             }
             (Material::LiquidGlass, false) => pick(rgba(22, 28, 38, 136), rgba(30, 36, 46, 255)),
+            (Material::Midnight, _) => pick(rgba(8, 12, 24, 160), rgba(14, 18, 28, 255)),
         };
         Self {
             tint,
@@ -218,7 +242,7 @@ impl Theme {
             coating.SetStartPoint(start)?;
             coating.SetEndPoint(end)?;
             let stops = coating.ColorStops()?;
-            for (at, color) in LENS_COATING {
+            for &(at, color) in self.coating {
                 stops.Append(&c.CreateColorGradientStopWithOffsetAndColor(at, color)?)?;
             }
             fills.push(coating.cast()?);
@@ -261,7 +285,7 @@ impl Theme {
         coating.SetStartPoint(start)?;
         coating.SetEndPoint(end)?;
         let stops = coating.ColorStops()?;
-        for (at, color) in LENS_COATING {
+        for &(at, color) in self.coating {
             stops.Append(&c.CreateColorGradientStopWithOffsetAndColor(at, color)?)?;
         }
         Ok(Some(coating.cast()?))
