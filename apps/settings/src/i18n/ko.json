@@ -101,6 +101,8 @@
   "menuBarDimInactiveHint": "macOS처럼 현재 작업 중이 아닌 디스플레이의 메뉴 막대를 흐리게 표시합니다.",
   "menuBarWindowTint": "창 색상에 맞추기",
   "menuBarWindowTintHint": "바가 항상 표시되고 창이 최대화되면 바가 흐림 효과 없이 창과 똑같은 색이 됩니다.",
+  "menuBarQuickSettings": "Muelle 빠른 설정",
+  "menuBarQuickSettingsHint": "제어 센터 아이콘이 Muelle 패널을 엽니다: Wi-Fi, Bluetooth, 전원 모드, 볼륨, 화면별 밝기. 끄면 Windows 패널이 열립니다.",
   "menuBarContent": "메뉴 막대 항목",
   "menuBarMusic": "미디어 플레이어",
   "menuBarMusicHint": "아일랜드 영역에 재생 중인 미디어와 조작 버튼을 표시합니다.",

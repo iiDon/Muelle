@@ -101,6 +101,8 @@
   "menuBarDimInactiveHint": "macOS की तरह, जिस डिस्प्ले पर आप काम नहीं कर रहे उसका बार मंद हो जाता है।",
   "menuBarWindowTint": "विंडो के रंग से मिलाएँ",
   "menuBarWindowTintHint": "बार हमेशा दिखने और विंडो मैक्सिमाइज़ होने पर, बार बिना ब्लर के ठीक उसी का रंग ले लेती है।",
+  "menuBarQuickSettings": "Muelle त्वरित सेटिंग्स",
+  "menuBarQuickSettingsHint": "कंट्रोल सेंटर आइकन Muelle का अपना पैनल खोलता है: Wi-Fi, Bluetooth, पावर मोड, वॉल्यूम और हर स्क्रीन की चमक। बंद होने पर Windows का पैनल खुलता है।",
   "menuBarContent": "बार में",
   "menuBarMusic": "मीडिया प्लेयर",
   "menuBarMusicHint": "आइलैंड में मीडिया और उसके नियंत्रण दिखाता है।",

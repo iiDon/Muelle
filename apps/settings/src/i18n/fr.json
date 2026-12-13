@@ -101,6 +101,8 @@
   "menuBarDimInactiveHint": "Comme sur macOS, la barre d’un écran sur lequel vous ne travaillez pas s’atténue.",
   "menuBarWindowTint": "Prendre la couleur de la fenêtre",
   "menuBarWindowTintHint": "Avec la barre toujours visible et une fenêtre agrandie, la barre prend exactement sa couleur, sans flou.",
+  "menuBarQuickSettings": "Réglages rapides Muelle",
+  "menuBarQuickSettingsHint": "L'icône du centre de contrôle ouvre le panneau de Muelle : Wi-Fi, Bluetooth, mode d'alimentation, volume et luminosité de chaque écran. Désactivé ouvre celui de Windows.",
   "menuBarContent": "Dans la barre",
   "menuBarMusic": "Lecteur multimédia",
   "menuBarMusicHint": "Affiche le contenu et ses commandes dans l’îlot.",

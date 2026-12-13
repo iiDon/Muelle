@@ -1364,7 +1364,7 @@ impl MenuBar {
     /// The card's volume: the speaker, which mutes, then a slider from `left`
     /// that ends where the progress bar does, centred on `center_y`. The same
     /// output volume as the speaker's capsule; nothing without an output.
-    fn draw_card_volume(
+    pub(super) fn draw_card_volume(
         &mut self,
         gfx: &Gfx,
         layers: &VisualCollection,
@@ -1455,6 +1455,7 @@ impl MenuBar {
                 end: geometry.left + start + length,
                 across: geometry.top + center_y,
                 horizontal: true,
+                brightness: None,
             }),
         ));
         Ok(())
@@ -1555,6 +1556,7 @@ impl MenuBar {
                     end: geometry.top + top,
                     across: geometry.left + geometry.width / 2.0,
                     horizontal: false,
+                    brightness: None,
                 }),
             ));
         }

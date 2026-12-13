@@ -212,6 +212,7 @@ impl MenuBar {
             pending_volume: None,
             volume_target: None,
             volume_controls: None,
+            brightness_controls: Vec::new(),
             progress_controls: None,
             progress_timer: false,
             usage_scroll: 0.0,
@@ -855,6 +856,14 @@ impl MenuBar {
         self.network_name = muelle_shell::status::network_name();
         self.network_list = false;
         self.open_icon_panel(gfx, Island::Network)
+    }
+
+    /// Fork: Muelle's Quick Settings under the control-center icon.
+    pub(super) fn open_quick_settings_panel(&mut self, gfx: &Gfx) -> Result<()> {
+        let window = self.hwnd.0 as isize;
+        muelle_shell::wifi::refresh(window, super::WIFI_CHANGED);
+        muelle_shell::brightness::refresh(Some((window, super::WIFI_CHANGED)));
+        self.open_icon_panel(gfx, Island::QuickSettings)
     }
 
     fn open_icon_panel(&mut self, gfx: &Gfx, island: Island) -> Result<()> {

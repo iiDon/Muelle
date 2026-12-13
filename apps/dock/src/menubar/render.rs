@@ -439,6 +439,7 @@ impl MenuBar {
         }
         let mut speaker = None;
         let mut network_icon = None;
+        let mut quick_icon = None;
         for (index, (item, action)) in items.iter().enumerate() {
             let zone_right = right;
             if let Some((_, label)) = battery_label
@@ -457,6 +458,9 @@ impl MenuBar {
             }
             if *action == Action::Network {
                 network_icon = Some((left, left + item.width));
+            }
+            if *action == Action::QuickSettings {
+                quick_icon = Some((left, left + item.width));
             }
             // The battery icon and its percentage form one control.
             // Accessory readings are passive status indicators, not controls.
@@ -525,13 +529,17 @@ impl MenuBar {
         let icon_zone = match look.panel {
             Some(Island::Volume) => speaker.filter(|_| look.status.volume.is_some()),
             Some(Island::Network) => network_icon,
+            Some(Island::QuickSettings) => quick_icon,
             _ => None,
         };
         self.icon_row_span = Span::default();
         if let Some((left, right)) = icon_zone {
-            let network = look.panel == Some(Island::Network);
+            let quick = look.panel == Some(Island::QuickSettings);
+            let network = look.panel == Some(Island::Network) || quick;
             let center = (left + right) / 2.0;
-            let span = if network {
+            let span = if quick {
+                super::quick_settings::quick_settings_span_under(center, width, look.scale)
+            } else if network {
                 network_span_under(center, width, look.scale)
             } else {
                 volume_span_under(center, width, look.scale)
@@ -552,7 +560,9 @@ impl MenuBar {
                     span.width() / 2.0
                 },
             )?;
-            if network {
+            if quick {
+                self.draw_quick_settings(gfx, &content, geometry, look)?;
+            } else if network {
                 self.draw_network_panel(gfx, &content, geometry, look)?;
             } else {
                 self.draw_volume_capsule(gfx, &content, geometry)?;
@@ -941,7 +951,7 @@ impl MenuBar {
                         }
                     }
                 }
-                Island::Volume | Island::Notice | Island::Network => {}
+                Island::Volume | Island::Notice | Island::Network | Island::QuickSettings => {}
                 Island::Usage => {
                     let anchors = match style {
                         _ if groups.is_some() => draw_groups(
@@ -971,7 +981,9 @@ impl MenuBar {
             let (left, right) = match kind {
                 Island::Music => (span.left, divider.unwrap_or(span.right)),
                 Island::Usage => (divider.unwrap_or(span.left), span.right),
-                Island::Volume | Island::Notice | Island::Network => (span.left, span.right),
+                Island::Volume | Island::Notice | Island::Network | Island::QuickSettings => {
+                    (span.left, span.right)
+                }
             };
             self.island_hits.push(IslandHit {
                 bounds: (left, 0.0, right, bar_height),
@@ -984,9 +996,11 @@ impl MenuBar {
             let desired = px(match kind {
                 Island::Music if card => PLAYER_CARD_WIDTH,
                 Island::Music => 360.0,
-                Island::Usage | Island::Volume | Island::Notice | Island::Network => {
-                    ISLAND_EXPANDED_WIDTH
-                }
+                Island::Usage
+                | Island::Volume
+                | Island::Notice
+                | Island::Network
+                | Island::QuickSettings => ISLAND_EXPANDED_WIDTH,
             });
             if merged {
                 let height = px(look.panel_height());
@@ -1033,7 +1047,7 @@ impl MenuBar {
                     Island::Usage => {
                         self.draw_usage_panel(gfx, &content, geometry, height, look, &providers)?
                     }
-                    Island::Volume | Island::Notice | Island::Network => {}
+                    Island::Volume | Island::Notice | Island::Network | Island::QuickSettings => {}
                 }
                 layers.InsertAtTop(&panel_group)?;
                 self.animate_merged(gfx, look, &group, &clip, closed)?;
@@ -1120,7 +1134,7 @@ impl MenuBar {
                 Island::Usage => {
                     self.draw_usage_panel(gfx, &content, geometry, height, look, &providers)?
                 }
-                Island::Volume | Island::Notice | Island::Network => {}
+                Island::Volume | Island::Notice | Island::Network | Island::QuickSettings => {}
             }
             layers.InsertAtTop(&panel_group)?;
             let prev_panel = self.look.as_ref().and_then(|prev| prev.panel);

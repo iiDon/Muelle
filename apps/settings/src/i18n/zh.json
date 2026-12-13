@@ -101,6 +101,8 @@
   "menuBarDimInactiveHint": "与 macOS 一样，你未在使用的显示器上的菜单栏会变暗。",
   "menuBarWindowTint": "跟随窗口颜色",
   "menuBarWindowTintHint": "当菜单栏始终显示且窗口最大化时，菜单栏会完全采用该窗口的颜色，不带模糊效果。",
+  "menuBarQuickSettings": "Muelle 快速设置",
+  "menuBarQuickSettingsHint": "控制中心图标打开 Muelle 自己的面板：Wi-Fi、蓝牙、电源模式、音量和每个屏幕的亮度。关闭时打开 Windows 的面板。",
   "menuBarContent": "栏中显示",
   "menuBarMusic": "媒体播放器",
   "menuBarMusicHint": "在岛中显示媒体内容和控制按钮。",

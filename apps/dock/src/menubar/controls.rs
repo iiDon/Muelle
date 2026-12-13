@@ -505,6 +505,15 @@ impl MenuBar {
 
     pub(super) fn queue_volume(&mut self, span: VolumeTrack, x: f32, y: f32) {
         let percent = volume_percent(span, x, y);
+        // Fork: a brightness slider moves its fill at once and leaves the
+        // slow monitor write to the brightness worker.
+        if let Some(screen) = span.brightness {
+            if let Some(controls) = self.brightness_controls.get_mut(usize::from(screen)) {
+                let _ = controls.move_to(percent);
+            }
+            muelle_shell::brightness::set(usize::from(screen), percent);
+            return;
+        }
         self.volume_target = Some(percent);
         if let Some(controls) = &mut self.volume_controls {
             // Optimistic GPU-only feedback is independent of endpoint latency.

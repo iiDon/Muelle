@@ -101,6 +101,8 @@
   "menuBarDimInactiveHint": "Como en macOS, la barra de una pantalla en la que no trabajas se atenúa.",
   "menuBarWindowTint": "Teñir con el color de la ventana",
   "menuBarWindowTintHint": "Con la barra siempre visible y una ventana maximizada, la barra toma exactamente su color, sin desenfoque.",
+  "menuBarQuickSettings": "Ajustes rápidos de Muelle",
+  "menuBarQuickSettingsHint": "El icono del centro de control abre el panel de Muelle: Wi-Fi, Bluetooth, modo de energía, volumen y brillo de cada pantalla. Desactivado abre el de Windows.",
   "menuBarContent": "En la barra",
   "menuBarMusic": "Reproductor multimedia",
   "menuBarMusicHint": "Muestra el contenido y sus controles en la isla.",

@@ -27,6 +27,7 @@ use crate::{
     usage::{ActiveProviders, Monitor as UsageMonitor, Snapshot},
 };
 
+use super::quick_settings::QuickTile;
 use super::{
     Action, CLOCK_TIMER, HEIGHT, INPUT_EVERY_MS, INPUT_TIMER, Island, IslandAction, IslandSection,
     Look, MONITOR_EVERY_MS, MONITOR_FIRST_MS, MONITOR_TIMER, MenuBar, NETWORK_TIMER, OFFLINE_GRACE,
@@ -144,7 +145,8 @@ impl MenuBar {
 
     /// What the Wi-Fi list shows changed: redraws the bars showing it.
     pub fn wifi_changed(&mut self, gfx: &Gfx) -> Result<()> {
-        if self.network_list {
+        // Fork: Quick Settings shows Wi-Fi and the screens' brightness.
+        if self.network_list || self.panel == Some(Island::QuickSettings) {
             self.refresh(gfx)?;
         }
         for mirror in &mut self.mirrors {
@@ -345,6 +347,12 @@ impl MenuBar {
                     wifi::refresh(self.hwnd.0 as isize, WIFI_CHANGED);
                 }
                 IslandAction::NetworkBack => self.network_list = false,
+                IslandAction::Quick(QuickTile::Settings) => {
+                    self.dismiss_island(gfx)?;
+                    let _ = launcher::open("ms-settings:");
+                    return Ok(());
+                }
+                IslandAction::Quick(tile) => self.quick_tile_clicked(tile),
                 IslandAction::WifiPower => {
                     wifi::set_power(wifi::snapshot().power != wifi::Power::On);
                 }
@@ -470,6 +478,11 @@ impl MenuBar {
             Some(Action::AccessoryIndicator) => {}
             // The dock opens it: it knows the apps that are running.
             Some(Action::SystemMenu) => {}
+            Some(Action::QuickSettings) if self.widgets.quick_settings => {
+                if icon_panel_was_open != Some(Island::QuickSettings) {
+                    self.open_quick_settings_panel(gfx)?;
+                }
+            }
             Some(Action::QuickSettings) => launcher::open_quick_settings_from(origin),
             Some(Action::Notifications) => launcher::open_notifications_from(origin),
             Some(Action::Clock) => match &self.clock_target {
@@ -740,6 +753,7 @@ impl MenuBar {
             held: self.held,
             picture: self.picture.as_ref().map(|(file, _)| file.clone()),
             wifi: None,
+            quick: None,
         };
         self.apply_look(gfx, look)
     }
@@ -935,6 +949,8 @@ impl MenuBar {
             self.network_list = false;
         }
         look.wifi = self.network_list.then(muelle_shell::wifi::snapshot);
+        look.quick = (self.panel == Some(Island::QuickSettings))
+            .then(super::quick_settings::QuickState::read);
         if look.panel != Some(Island::Usage) {
             self.usage_scroll = 0.0;
         }

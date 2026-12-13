@@ -101,6 +101,8 @@
   "menuBarDimInactiveHint": "As on macOS, the bar of a display you are not working on dims.",
   "menuBarWindowTint": "Match the window colour",
   "menuBarWindowTintHint": "With the bar always visible and a maximized window, the bar takes exactly its colour, without blur.",
+  "menuBarQuickSettings": "Muelle Quick Settings",
+  "menuBarQuickSettingsHint": "The control-center icon opens Muelle's own panel: Wi-Fi, Bluetooth, power mode, volume and brightness for each screen. Off opens Windows' panel.",
   "menuBarContent": "In the bar",
   "menuBarMusic": "Media player",
   "menuBarMusicHint": "Shows media and its controls in the island.",

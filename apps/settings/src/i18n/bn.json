@@ -101,6 +101,8 @@
   "menuBarDimInactiveHint": "macOS-এর মতো, যে ডিসপ্লেতে আপনি কাজ করছেন না তার বার ম্লান হয়ে যায়।",
   "menuBarWindowTint": "উইন্ডোর রঙের সাথে মিলান",
   "menuBarWindowTintHint": "বার সবসময় দৃশ্যমান ও উইন্ডো ম্যাক্সিমাইজ থাকলে, বার ব্লার ছাড়াই হুবহু তার রঙ নেয়।",
+  "menuBarQuickSettings": "Muelle দ্রুত সেটিংস",
+  "menuBarQuickSettingsHint": "কন্ট্রোল সেন্টার আইকন Muelle-এর নিজস্ব প্যানেল খোলে: Wi-Fi, Bluetooth, পাওয়ার মোড, ভলিউম এবং প্রতিটি স্ক্রিনের উজ্জ্বলতা। বন্ধ থাকলে Windows-এর প্যানেল খোলে।",
   "menuBarContent": "বারে",
   "menuBarMusic": "মিডিয়া প্লেয়ার",
   "menuBarMusicHint": "আইল্যান্ডে মিডিয়া ও এর নিয়ন্ত্রণ দেখায়।",

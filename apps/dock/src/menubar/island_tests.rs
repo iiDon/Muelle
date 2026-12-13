@@ -950,6 +950,7 @@ fn vertical_volume_coordinates_increase_upwards_and_clamp_at_both_ends() {
         end: 100.0,
         across: 200.0,
         horizontal: false,
+        brightness: None,
     };
     for (y, expected) in [
         (-100.0, 100),
@@ -973,6 +974,7 @@ fn horizontal_volume_reads_x_left_to_right_and_ignores_y() {
         end: 300.0,
         across: 40.0,
         horizontal: true,
+        brightness: None,
     };
     for (x, expected) in [
         (0.0, 0),
@@ -1311,6 +1313,7 @@ fn native_music_artwork_and_volume_fit_both_styles_and_release_drag_state() -> R
         end: 100.0,
         across: 200.0,
         horizontal: false,
+        brightness: None,
     };
     bar.volume_drag = Some(span); // No SetCapture in a test.
     bar.queue_volume(span, 0.0, 260.0);

@@ -101,6 +101,8 @@
   "menuBarDimInactiveHint": "كما في macOS، يُعتَّم شريط الشاشة التي لا تعمل عليها.",
   "menuBarWindowTint": "مطابقة لون النافذة",
   "menuBarWindowTintHint": "عندما يكون الشريط ظاهرًا دائمًا والنافذة مكبّرة، يأخذ الشريط لونها تمامًا دون تمويه.",
+  "menuBarQuickSettings": "الإعدادات السريعة من Muelle",
+  "menuBarQuickSettingsHint": "يفتح رمز مركز التحكم لوحة Muelle: Wi-Fi وBluetooth ووضع الطاقة ومستوى الصوت وسطوع كل شاشة. عند الإيقاف تُفتح لوحة Windows.",
   "menuBarContent": "في الشريط",
   "menuBarMusic": "مشغل الوسائط",
   "menuBarMusicHint": "يعرض المحتوى وعناصر التحكم في الجزيرة.",

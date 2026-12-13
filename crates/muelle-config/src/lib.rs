@@ -156,6 +156,10 @@ pub struct Config {
     /// it always did; the clock opens notifications either way unless
     /// `menu_bar_clock_target` says otherwise.
     pub menu_bar_notifications: bool,
+    /// Fork: the control-center icon opens Muelle's own Quick Settings
+    /// panel (Wi-Fi, Bluetooth, power mode, volume, brightness per screen)
+    /// instead of Windows' flyout. On by default.
+    pub menu_bar_quick_settings: bool,
     /// What clicking the clock opens: an app, a shortcut, a document or a URI
     /// (e.g. the Clock app or a calendar). `None` keeps the notification
     /// center and calendar, as on the Windows taskbar.
@@ -969,6 +973,7 @@ impl Default for Config {
             menu_bar_island_style: IslandStyle::Notch,
             menu_bar_island_hover_expand: false,
             menu_bar_notifications: false,
+            menu_bar_quick_settings: true,
             menu_bar_system_monitor: false,
             menu_bar_all_displays: true,
             menu_bar_dim_inactive: false,
@@ -2393,6 +2398,16 @@ mod dock_apps_tests {
             DockPosition::Bottom
         );
         let _ = fs::remove_dir_all(&dir);
+        Ok(())
+    }
+
+    #[test]
+    fn quick_settings_panel_is_on_unless_turned_off() -> Result<(), serde_json::Error> {
+        assert!(Config::default().menu_bar_quick_settings);
+        let older: Config = serde_json::from_str("{}")?;
+        assert!(older.menu_bar_quick_settings);
+        let off: Config = serde_json::from_str(r#"{"menuBarQuickSettings":false}"#)?;
+        assert!(!off.menu_bar_quick_settings);
         Ok(())
     }
 }

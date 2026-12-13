@@ -14,7 +14,10 @@ use std::{
 use windows::{
     Win32::{
         Foundation::{CloseHandle, HWND, LPARAM, POINT, RECT},
-        Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint, MonitorFromWindow},
+        Graphics::Gdi::{
+            GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
+            MonitorFromWindow,
+        },
         System::Threading::{
             OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
             QueryFullProcessImageNameW,
@@ -93,7 +96,15 @@ fn watch(program: Option<&str>) {
 fn place(hwnd: HWND, x: i32, y: i32) {
     // SAFETY: Moves a visible top-level window; size, order and focus kept.
     unsafe {
-        let _ = SetWindowPos(hwnd, None, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+        let _ = SetWindowPos(
+            hwnd,
+            None,
+            x,
+            y,
+            0,
+            0,
+            SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+        );
     }
 }
 
@@ -151,10 +162,17 @@ fn owned_by(hwnd: HWND, program: Option<&str>) -> bool {
         };
         let mut buffer = [0u16; 1024];
         let mut len = buffer.len() as u32;
-        let result =
-            QueryFullProcessImageNameW(process, PROCESS_NAME_WIN32, PWSTR(buffer.as_mut_ptr()), &mut len);
+        let result = QueryFullProcessImageNameW(
+            process,
+            PROCESS_NAME_WIN32,
+            PWSTR(buffer.as_mut_ptr()),
+            &mut len,
+        );
         let _ = CloseHandle(process);
-        result.is_ok() && key(Path::new(&String::from_utf16_lossy(&buffer[..len as usize]))) == program
+        result.is_ok()
+            && key(Path::new(&String::from_utf16_lossy(
+                &buffer[..len as usize],
+            ))) == program
     }
 }
 

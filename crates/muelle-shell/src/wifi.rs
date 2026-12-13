@@ -327,15 +327,45 @@ fn radio_power() -> Power {
 }
 
 fn set_radio(on: bool) -> windows::core::Result<()> {
+    set_radios(&[RadioKind::WiFi], on)
+}
+
+/// Turns every radio of these kinds on or off.
+fn set_radios(kinds: &[RadioKind], on: bool) -> windows::core::Result<()> {
     let _ = Radio::RequestAccessAsync()?.join()?;
     let radios = Radio::GetRadiosAsync()?.join()?;
     for radio in radios {
-        if radio.Kind()? == RadioKind::WiFi {
+        if kinds.contains(&radio.Kind()?) {
             let state = if on { RadioState::On } else { RadioState::Off };
             let _ = radio.SetStateAsync(state)?.join()?;
         }
     }
     Ok(())
+}
+
+/// Fork, Quick Settings: turns the Bluetooth radio on or off.
+pub fn set_bluetooth(on: bool) {
+    spawn(move || {
+        let _ = set_radios(&[RadioKind::Bluetooth], on);
+    });
+}
+
+/// Fork, Quick Settings: airplane mode as every radio off; leaving it turns
+/// Wi-Fi and Bluetooth back on.
+pub fn set_airplane(on: bool) {
+    update(|state| state.power = if on { Power::Off } else { Power::On });
+    spawn(move || {
+        let _ = set_radios(
+            &[
+                RadioKind::WiFi,
+                RadioKind::Bluetooth,
+                RadioKind::MobileBroadband,
+            ],
+            !on,
+        );
+        thread::sleep(Duration::from_millis(1500));
+        read();
+    });
 }
 
 /// A WLAN API session.

@@ -134,14 +134,29 @@ pub(super) fn promote_all() {
         for index in 0..4096 {
             let mut name = [0u16; 256];
             let mut len = name.len() as u32;
-            if RegEnumKeyExW(root.0, index, Some(PWSTR(name.as_mut_ptr())), &mut len, None, None, None, None)
-                .is_err()
+            if RegEnumKeyExW(
+                root.0,
+                index,
+                Some(PWSTR(name.as_mut_ptr())),
+                &mut len,
+                None,
+                None,
+                None,
+                None,
+            )
+            .is_err()
             {
                 break;
             }
             let mut key = HKEY::default();
-            if RegOpenKeyExW(root.0, PCWSTR(name.as_ptr()), None, KEY_READ | KEY_SET_VALUE, &mut key)
-                .is_err()
+            if RegOpenKeyExW(
+                root.0,
+                PCWSTR(name.as_ptr()),
+                None,
+                KEY_READ | KEY_SET_VALUE,
+                &mut key,
+            )
+            .is_err()
             {
                 continue;
             }

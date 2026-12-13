@@ -667,7 +667,7 @@ impl MenuBar {
         )
     }
 
-    fn separator(
+    pub(super) fn separator(
         &self,
         gfx: &Gfx,
         layers: &VisualCollection,
@@ -688,7 +688,7 @@ impl MenuBar {
         )
     }
 
-    fn action_row(
+    pub(super) fn action_row(
         &mut self,
         gfx: &Gfx,
         layers: &VisualCollection,

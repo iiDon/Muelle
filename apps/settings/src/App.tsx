@@ -580,6 +580,7 @@ export function App() {
                   />
                 </SubRow>
                 {config.menuBar ? (
+                  <>
                   <Row icon={<SettingIcon name="menu" />} label={t.menuBarWindowTint} hint={t.menuBarWindowTintHint}>
                     <Toggle
                       label={t.menuBarWindowTint}
@@ -587,6 +588,14 @@ export function App() {
                       onChange={(menuBarWindowTint) => update({ menuBarWindowTint })}
                     />
                   </Row>
+                  <Row icon={<SettingIcon name="menu" />} label={t.menuBarQuickSettings} hint={t.menuBarQuickSettingsHint}>
+                    <Toggle
+                      label={t.menuBarQuickSettings}
+                      checked={config.menuBarQuickSettings ?? true}
+                      onChange={(menuBarQuickSettings) => update({ menuBarQuickSettings })}
+                    />
+                  </Row>
+                  </>
                 ) : null}
               </Card>
               <WallpaperGallery texts={t} onApplied={(image) => {

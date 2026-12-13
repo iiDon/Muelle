@@ -28,6 +28,7 @@ mod network_panel;
 mod notice;
 mod paint;
 mod panels;
+mod quick_settings;
 mod render;
 mod status_menu;
 mod usage_capsules;
@@ -86,6 +87,7 @@ use controls::media_time;
 use island::IslandGeometry;
 use network_panel::{network_panel_height, wifi_list_height};
 use paint::{rgba, usage_row_height};
+use quick_settings::{QuickTile, quick_settings_height};
 pub use status_menu::StatusMenu;
 
 // Logical pixels.
@@ -271,6 +273,9 @@ enum Action {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct MenuBarWidgets {
+    /// Fork: Muelle's own Quick Settings panel instead of Windows' flyout
+    /// (`Config::menu_bar_quick_settings`).
+    pub quick_settings: bool,
     pub island_style: IslandStyle,
     /// Expand the music or AI usage island on hover (`Config::menu_bar_island_hover_expand`).
     pub island_hover_expand: bool,
@@ -307,6 +312,7 @@ pub struct MenuBarWidgets {
 impl Default for MenuBarWidgets {
     fn default() -> Self {
         Self {
+            quick_settings: true,
             island_style: IslandStyle::Notch,
             island_hover_expand: false,
             music_visualizer: false,
@@ -388,6 +394,8 @@ struct Look {
     picture: Option<String>,
     /// Wi-Fi, while the network menu shows its list of networks.
     wifi: Option<muelle_shell::wifi::Snapshot>,
+    /// Fork: what Quick Settings shows, while it is open.
+    quick: Option<quick_settings::QuickState>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -477,6 +485,9 @@ impl Look {
                 Some(wifi) => wifi_list_height(wifi),
                 None => network_panel_height(self.status.network),
             },
+            Some(Island::QuickSettings) => self.quick.as_ref().map_or(0.0, |quick| {
+                quick_settings_height(quick.screens.len(), quick.modes.is_some())
+            }),
             Some(Island::Notice) => NOTICE_HEIGHT,
             Some(Island::Usage) => self.usage_content_height(),
             None => 0.0,
@@ -509,12 +520,17 @@ enum Island {
     /// The network menu under the network icon, as macOS shows its Wi-Fi
     /// menu: also opened from its icon only.
     Network,
+    /// Fork: Muelle's Quick Settings, under the control-center icon.
+    QuickSettings,
 }
 
 impl Island {
     /// Whether it hangs under an icon of the bar rather than the island.
     fn hangs_from_icon(self) -> bool {
-        matches!(self, Island::Volume | Island::Network)
+        matches!(
+            self,
+            Island::Volume | Island::Network | Island::QuickSettings
+        )
     }
 }
 
@@ -571,6 +587,8 @@ struct VolumeTrack {
     end: f32,
     across: f32,
     horizontal: bool,
+    /// Fork: a screen's brightness slider (its index) instead of the volume.
+    brightness: Option<u8>,
 }
 
 #[derive(Clone, Copy)]
@@ -579,6 +597,8 @@ enum IslandAction {
     Media(MediaControl),
     Player(u64),
     Volume(VolumeTrack),
+    /// Fork: a Quick Settings button.
+    Quick(QuickTile),
     Seek(Span),
     Mute,
     Refresh,
@@ -940,6 +960,8 @@ pub struct MenuBar {
     pending_volume: Option<u8>,
     volume_target: Option<u8>,
     volume_controls: Option<VolumeControls>,
+    /// Fork: the Quick Settings brightness sliders, by screen.
+    brightness_controls: Vec<VolumeControls>,
     progress_controls: Option<ProgressControls>,
     progress_timer: bool,
     usage_scroll: f32,

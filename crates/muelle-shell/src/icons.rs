@@ -251,7 +251,9 @@ fn logo_file<'a>(
             let lower = name.to_lowercase();
             let number = match lower.strip_prefix(&prefix) {
                 Some(rest) => rest.strip_suffix(ending)?,
-                None => lower.strip_prefix(flipped.as_deref()?)?.strip_suffix(".png")?,
+                None => lower
+                    .strip_prefix(flipped.as_deref()?)?
+                    .strip_suffix(".png")?,
             };
             let value: u32 = number.parse().ok()?;
             Some((value, name))
