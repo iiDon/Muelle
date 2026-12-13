@@ -239,16 +239,21 @@ fn logo_file<'a>(
 ) -> Option<&'a String> {
     let stem = stem.to_lowercase();
     let ending = altform.map_or_else(|| ".png".to_owned(), |form| format!("_altform-{form}.png"));
+    // Fork: packages also write the qualifiers the other way round,
+    // `<stem>.altform-unplated_targetsize-48.png`; without this only a tiny
+    // logo was found and stretched (blurry icons).
+    let swapped = altform.map(|form| format!("{stem}.altform-{form}_"));
     let qualified = |qualifier: &str| {
         let prefix = format!("{stem}.{qualifier}-");
+        let flipped = swapped.as_ref().map(|start| format!("{start}{qualifier}-"));
         let ending = ending.as_str();
         names.iter().filter_map(move |name| {
-            let value: u32 = name
-                .to_lowercase()
-                .strip_prefix(&prefix)?
-                .strip_suffix(ending)?
-                .parse()
-                .ok()?;
+            let lower = name.to_lowercase();
+            let number = match lower.strip_prefix(&prefix) {
+                Some(rest) => rest.strip_suffix(ending)?,
+                None => lower.strip_prefix(flipped.as_deref()?)?.strip_suffix(".png")?,
+            };
+            let value: u32 = number.parse().ok()?;
             Some((value, name))
         })
     };
@@ -461,6 +466,22 @@ fn read_bits(bitmap: &OwnedBitmap) -> Option<(u32, u32, Vec<u8>)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unplated_logos_named_altform_first_are_found() {
+        let names: Vec<String> = [
+            "Logo.targetsize-24_altform-unplated.png",
+            "Logo.altform-unplated_targetsize-48.png",
+            "Logo.altform-unplated_targetsize-96.png",
+            "Logo.altform-lightunplated_targetsize-96.png",
+        ]
+        .map(String::from)
+        .to_vec();
+        assert_eq!(
+            logo_file(&names, "Logo", Some("unplated"), 64).map(String::as_str),
+            Some("Logo.altform-unplated_targetsize-96.png")
+        );
+    }
 
     #[test]
     fn the_unplated_logo_closest_to_the_size_is_chosen() {
