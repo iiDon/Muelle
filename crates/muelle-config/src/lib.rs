@@ -99,6 +99,10 @@ pub struct Config {
     /// the apps centred and the clock at the right end (PixelPerch's
     /// full-width bar).
     pub dock_full_width: bool,
+    /// Fork: an app the Start button opens instead of the Start menu, and
+    /// whose icon it shows (an app ID such as `Raycast.Raycast_qypenmj9wpt2a!Raycast`,
+    /// or a program's path). Empty keeps Windows' Start.
+    pub start_app: String,
     pub dock_density: DockDensity,
     pub dock_auto_hide_speed: DockAutoHideSpeed,
     pub show_start: bool,
@@ -950,6 +954,7 @@ impl Default for Config {
             dock_edge_gap: 8,
             dock_window_gap: 8,
             dock_full_width: false,
+            start_app: String::new(),
             magnification: true,
             dock_position: DockPosition::Bottom,
             dock_position_by_display: std::collections::BTreeMap::new(),

@@ -746,6 +746,9 @@ impl App {
                 self.refresh()?;
                 None
             }
+            CMD_OPEN if role == Role::Start && !self.config.start_app.trim().is_empty() => {
+                Some(Outside::Open(self.config.start_app.trim().to_owned()))
+            }
             CMD_OPEN if role == Role::Start && self.config.search.start_menu => {
                 Some(Outside::OpenLaunchpad)
             }

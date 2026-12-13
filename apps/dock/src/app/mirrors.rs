@@ -639,6 +639,9 @@ impl App {
         };
         Ok(match role {
             Role::App => self.click_app_on(id, Some(screen)),
+            Role::Start if !self.config.start_app.trim().is_empty() => {
+                Some(Outside::Open(self.config.start_app.trim().to_owned()))
+            }
             Role::Start if self.config.search.start_menu && self.config.search.enabled => {
                 Some(Outside::OpenLaunchpad)
             }

@@ -213,7 +213,22 @@ impl App {
                 } else {
                     0.08
                 };
-                let icon = if self.config.appearance == muelle_config::Appearance::Midnight {
+                // Fork: the chosen app's own icon, when Start opens one.
+                let start_app = self.config.start_app.trim().to_owned();
+                let app_icon = (!start_app.is_empty())
+                    .then(|| {
+                        self.icons
+                            .get(&start_app, "")
+                            .map(|visual| visual.icon.clone())
+                    })
+                    .flatten()
+                    .and_then(|image| {
+                        let side = wanted.min(image.width);
+                        self.gfx.icon_brush(&image, side).ok()
+                    });
+                let icon = if app_icon.is_some() {
+                    app_icon
+                } else if self.config.appearance == muelle_config::Appearance::Midnight {
                     self.gfx.windows_logo_brush(wanted).ok()
                 } else {
                     self.gfx.start_brush(wanted, inset).ok()

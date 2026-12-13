@@ -362,6 +362,10 @@ impl App {
                 }
                 None
             }
+            // Fork: Start opens the user's chosen app instead, when set.
+            Role::Start if !self.config.start_app.trim().is_empty() => {
+                Some(Outside::Open(self.config.start_app.trim().to_owned()))
+            }
             // Fork: Start opens Muelle's Start menu when it is on.
             Role::Start if self.config.search.start_menu && self.config.search.enabled => {
                 Some(Outside::OpenLaunchpad)
