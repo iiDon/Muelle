@@ -53,6 +53,8 @@ pub(super) fn card_places(
     let order = drag.map_or(&stage.key.widgets, |drag| &drag.order);
     let (edge, compact) = (stage.frame.edge, stage.key.weather_compact);
     let run = cards_length(order, stage.icon, edge, compact);
+    // Fork: on a full-width bar the cards sit at the screen's right end.
+    let right = stage.full_right.unwrap_or(right);
     let (mut weather, mut clock) = (None, None);
     for (widget, start, length) in card_spans(order, stage.icon, edge, compact) {
         let start = match drag {

@@ -274,6 +274,7 @@ impl App {
             tiles: self.icon_tiles(),
             entries: self.entries_on_display(monitor.screen),
             focused: self.focused_app(),
+            full_width: false,
         };
         if self.dock_mirrors[index]
             .stage
@@ -455,6 +456,7 @@ impl App {
         let leave = px(LEAVE_HALO);
         let stage = Stage {
             key,
+            full_right: None,
             window_zone,
             scene,
             reorder: None,

@@ -263,6 +263,7 @@ impl App {
             tiles: self.icon_tiles(),
             entries: self.entries_on_display(monitor.screen),
             focused: self.focused_app(),
+            full_width: self.config.dock_full_width,
         };
         if self.stage.as_ref().is_some_and(|stage| stage.key == key) {
             self.sync_dock_mirrors(monitor.screen)?;
@@ -318,8 +319,13 @@ impl App {
             screen_width
         };
         let kinds: Vec<ItemKind> = key.entries.iter().map(|entry| entry.kind).collect();
+        let full_width = key.full_width && edge == DockEdge::Bottom;
         let make_layout = |metrics: &Metrics| {
             let mut dock = layout(&kinds, metrics);
+            if full_width {
+                // The clock sits at the screen's right end, not after the apps.
+                return dock;
+            }
             crate::weather::reserve_cards(
                 &mut dock,
                 metrics,
@@ -440,7 +446,16 @@ impl App {
             px(LABEL_ROOM)
         };
         let (room_x, room_top) = (room + side_growth, rise + label_room);
-        let window_zone = zone(room_x, room_top, room_x, room.max(margin));
+        // Fork: a full-width bar's window spans the screen.
+        let (room_before, room_after) = if full_width {
+            (
+                room_x.max(dock_x - screen.left as f32),
+                room_x.max(screen.right as f32 - dock_right),
+            )
+        } else {
+            (room_x, room_x)
+        };
+        let window_zone = zone(room_before, room_top, room_after, room.max(margin));
         let window_frame = DockFrame::new(
             edge,
             (
@@ -541,11 +556,19 @@ impl App {
                     offsets,
                 })
         });
+        let full_right = full_width.then(|| screen.right as f32 - dock_x);
+        if full_width {
+            scene.set_span(Some((
+                screen.left as f32 - dock_x,
+                screen.right as f32 - dock_x,
+            )))?;
+        }
         self.target.SetRoot(&scene.root)?;
 
         let (enter, leave) = (px(ENTER_HALO), px(LEAVE_HALO));
         let stage = Stage {
             key,
+            full_right,
             window_zone,
             scene,
             reorder,

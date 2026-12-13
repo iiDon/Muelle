@@ -663,6 +663,8 @@ struct Bounce {
 struct StageKey {
     /// Fork: the app in front, whose indicator is the accent pill.
     focused: Option<String>,
+    /// Fork: the bar runs the whole width of a bottom edge.
+    full_width: bool,
     edge_gap: u32,
     window_gap: u32,
     screen: RECT,
@@ -706,6 +708,9 @@ struct Stage {
     scene: Scene,
     reorder: Option<ReorderMotion>,
     layout: Layout,
+    /// Fork: on a full-width bar, the screen's right end in dock
+    /// coordinates, where the clock goes.
+    full_right: Option<f32>,
     weather_place: Option<crate::weather::Placement>,
     clock_place: Option<crate::weather::Placement>,
     magnifier: Magnifier,

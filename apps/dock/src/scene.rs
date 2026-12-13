@@ -1269,6 +1269,9 @@ pub struct Scene {
     /// Fork: the highlight behind the hovered icon.
     hover: ShapeVisual,
     hover_geometry: CompositionRoundedRectangleGeometry,
+    /// Fork: a full-width bar's glass, from and to these points along the
+    /// dock, instead of around the icons.
+    span: Cell<Option<(f32, f32)>>,
     /// Fork: the tile behind the app in front, and which slot that is.
     active: ShapeVisual,
     active_geometry: CompositionRoundedRectangleGeometry,
@@ -1498,6 +1501,7 @@ impl Scene {
             merge_stroke,
             hover,
             hover_geometry,
+            span: Cell::new(None),
             active,
             active_geometry,
             focused_index,
@@ -1618,6 +1622,17 @@ impl Scene {
         Ok(())
     }
 
+    /// Fork: makes the glass run from `span.0` to `span.1` along the dock,
+    /// square-cornered (a full-width bar), or around the icons again.
+    pub fn set_span(&self, span: Option<(f32, f32)>) -> Result<()> {
+        self.span.set(span);
+        if span.is_some() {
+            self.outline.SetCornerRadius(v2(0.0, 0.0))?;
+            self.rim_geometry.SetCornerRadius(v2(0.0, 0.0))?;
+        }
+        Ok(())
+    }
+
     /// - `lifts`: how far each slot rises above its resting position (bounce).
     /// - `snap`: whether to align to pixels. Used at rest for sharpness; fractional
     ///   positions are retained during movement for smooth animation.
@@ -1643,10 +1658,11 @@ impl Scene {
             ))
         }))?;
 
+        let (left, right) = self.span.get().unwrap_or((state.left, state.right));
         let plate = place(Rect {
-            x: fit(state.left),
+            x: fit(left),
             y: 0.0,
-            width: fit(state.right - state.left),
+            width: fit(right - left),
             height: self.height,
         });
         let size = v2(plate.width, plate.height);

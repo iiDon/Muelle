@@ -95,6 +95,10 @@ pub struct Config {
     /// Space between the resting dock and maximized windows, in logical
     /// pixels. 0 lets windows touch the dock, as on macOS.
     pub dock_window_gap: u32,
+    /// Fork: a bottom Dock runs the whole width of the screen, square, with
+    /// the apps centred and the clock at the right end (PixelPerch's
+    /// full-width bar).
+    pub dock_full_width: bool,
     pub dock_density: DockDensity,
     pub dock_auto_hide_speed: DockAutoHideSpeed,
     pub show_start: bool,
@@ -945,6 +949,7 @@ impl Default for Config {
             dock_apps: DockApps::All,
             dock_edge_gap: 8,
             dock_window_gap: 8,
+            dock_full_width: false,
             magnification: true,
             dock_position: DockPosition::Bottom,
             dock_position_by_display: std::collections::BTreeMap::new(),

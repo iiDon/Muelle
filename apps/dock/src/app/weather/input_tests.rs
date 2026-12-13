@@ -74,6 +74,7 @@ fn mount(app: &mut App, edge: DockEdge) -> Result<(POINT, POINT)> {
     app.stage = Some(Stage {
         key: StageKey {
             focused: None,
+            full_width: false,
             edge_gap: 8,
             window_gap: 8,
             screen,
@@ -96,6 +97,7 @@ fn mount(app: &mut App, edge: DockEdge) -> Result<(POINT, POINT)> {
         window_zone: zone,
         scene,
         reorder: None,
+        full_right: None,
         weather_place: Some(weather),
         clock_place: None,
         magnifier,
