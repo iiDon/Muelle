@@ -62,6 +62,9 @@ impl Painter<'_> {
         // The wallpaper keeps its colours, only darker or paler. Without it,
         // a colour of our own hides what is behind.
         let shade = match (self.look.mirrored, self.look.dark) {
+            // Fork: the Start menu is neutral glass, like the dock.
+            _ if self.look.start_menu && self.look.dark => color(20, 22, 28, alpha * 0.8),
+            _ if self.look.start_menu => color(243, 244, 248, alpha * 0.8),
             (true, true) => color(0, 0, 0, self.look.dim),
             (true, false) => color(255, 255, 255, self.look.dim),
             (false, true) => color(24, 20, 86, alpha),

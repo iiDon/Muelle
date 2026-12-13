@@ -1047,8 +1047,17 @@ mod tests {
         assert_eq!(versioned_pin(running, &pins), Some(&pins[0]));
         // the pin itself, another file name, or too deep: no match
         assert_eq!(versioned_pin(&pins[0], &pins), None);
-        assert_eq!(versioned_pin(r"c:\users\x\appdata\local\discord\app-1\update.exe", &pins), None);
-        assert_eq!(versioned_pin(r"c:\program files\app\a\b\c\app.exe", &pins), None);
-        assert_eq!(versioned_pin(r"c:\program files\apple\app.exe", &pins), None);
+        assert_eq!(
+            versioned_pin(r"c:\users\x\appdata\local\discord\app-1\update.exe", &pins),
+            None
+        );
+        assert_eq!(
+            versioned_pin(r"c:\program files\app\a\b\c\app.exe", &pins),
+            None
+        );
+        assert_eq!(
+            versioned_pin(r"c:\program files\apple\app.exe", &pins),
+            None
+        );
     }
 }

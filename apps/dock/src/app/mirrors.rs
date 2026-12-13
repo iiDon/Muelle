@@ -637,6 +637,9 @@ impl App {
         };
         Ok(match role {
             Role::App => self.click_app_on(id, Some(screen)),
+            Role::Start if self.config.search.start_menu && self.config.search.enabled => {
+                Some(Outside::OpenLaunchpad)
+            }
             Role::Start => Some(Outside::OpenStart),
             Role::Launchpad => Some(Outside::OpenLaunchpad),
             Role::Search => Some(Outside::OpenSearch),

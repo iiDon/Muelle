@@ -746,6 +746,9 @@ impl App {
                 self.refresh()?;
                 None
             }
+            CMD_OPEN if role == Role::Start && self.config.search.start_menu => {
+                Some(Outside::OpenLaunchpad)
+            }
             CMD_OPEN if role == Role::Start => Some(Outside::OpenStart),
             CMD_OPEN if role == Role::Launchpad => Some(Outside::OpenLaunchpad),
             CMD_OPEN if role == Role::Search => Some(Outside::OpenSearch),

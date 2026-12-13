@@ -508,6 +508,7 @@ fn look(config: &SearchConfig, appearance: Appearance, tiles: Option<tiles::Styl
         corners: config.corners as f32,
         accent,
         blur: config.launch_blur,
+        start_menu: config.start_menu,
         mirrored: false,
         dim: config.launch_dim.min(80) as f32 / 100.0,
         tiles,
@@ -946,7 +947,23 @@ impl App {
             let _ = GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y);
         }
         self.last_mouse = (cursor.x, cursor.y);
-        let work = if launcher {
+        // Fork: the Start menu, a panel centred above the dock, drawn at
+        // three quarters of the launcher's size.
+        let start_menu = launcher && self.config.start_menu;
+        let work = if start_menu {
+            let dpi = dpi_x as f32 / 96.0;
+            let (width, height) = ((900.0 * 0.78 * dpi) as i32, (980.0 * 0.78 * dpi) as i32);
+            let gap = (14.0 * dpi) as i32;
+            let screen = info.rcWork;
+            let left = screen.left + (screen.right - screen.left - width) / 2;
+            let bottom = (screen.bottom - gap).min(info.rcMonitor.bottom - (96.0 * dpi) as i32);
+            RECT {
+                left,
+                top: (bottom - height).max(screen.top + gap),
+                right: left + width,
+                bottom,
+            }
+        } else if launcher {
             // One row short of the screen, under the menu bar: a window that
             // covers it all is taken for a fullscreen app, and games,
             // wallpapers and recorders then pause or close things.
@@ -958,7 +975,9 @@ impl App {
             info.rcWork
         };
         self.scale = dpi_x as f32 / 96.0;
-        if launcher {
+        if start_menu {
+            self.scale *= 0.78;
+        } else if launcher {
             // The launcher grows with the screen, as Launchpad does.
             let height = (work.bottom - work.top) as f32 / self.scale;
             self.scale *= (height / 1080.0).clamp(1.0, 1.35);
@@ -1320,7 +1339,10 @@ fn show(window: HWND, launcher: bool) {
         );
     }
     // Made before the first picture, which depends on whether there is one.
-    let mirror = launcher.then(|| Mirror::new(area)).flatten();
+    let start_menu = with_app(|app| app.config.start_menu).unwrap_or(false);
+    let mirror = (launcher && !start_menu)
+        .then(|| Mirror::new(area))
+        .flatten();
     let mirrored = mirror.is_some();
     with_app(|app| app.look.mirrored = mirrored);
     let slides = animations_on();

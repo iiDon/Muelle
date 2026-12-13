@@ -271,6 +271,9 @@ pub struct SearchConfig {
     pub style: SearchStyle,
     /// Whether a tap of the Windows key opens the launcher instead of Start.
     pub windows_key: bool,
+    /// Fork: the launcher as a compact Start menu above the dock, opened by
+    /// the dock's Start button, instead of covering the screen.
+    pub start_menu: bool,
     /// Whether the wallpaper behind the launcher is blurred.
     pub launch_blur: bool,
     /// How much that wallpaper is dimmed, per cent.
@@ -329,6 +332,7 @@ impl Default for SearchConfig {
             close_on_blur: true,
             style: SearchStyle::Spotlight,
             windows_key: false,
+            start_menu: false,
             launch_blur: true,
             launch_dim: 30,
             theme: SearchTheme::Dock,

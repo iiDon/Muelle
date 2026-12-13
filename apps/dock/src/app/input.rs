@@ -362,6 +362,10 @@ impl App {
                 }
                 None
             }
+            // Fork: Start opens Muelle's Start menu when it is on.
+            Role::Start if self.config.search.start_menu && self.config.search.enabled => {
+                Some(Outside::OpenLaunchpad)
+            }
             Role::Start => Some(Outside::OpenStart),
             Role::Launchpad => Some(Outside::OpenLaunchpad),
             Role::Search => Some(Outside::OpenSearch),

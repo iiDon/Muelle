@@ -96,6 +96,8 @@ pub struct Look {
     pub mirrored: bool,
     /// How much a wallpaper behind it is dimmed, from 0 to 1.
     pub dim: f32,
+    /// Fork: the launcher is the compact Start menu, a rounded glass panel.
+    pub start_menu: bool,
 }
 
 impl Look {
@@ -626,7 +628,7 @@ impl Renderer {
             look: view.look,
         };
         let bitmaps = &mut self.bitmaps;
-        let corners = if view.launch.is_some() {
+        let corners = if view.launch.is_some() && !view.look.start_menu {
             0.0
         } else {
             view.look.corners
@@ -1290,6 +1292,7 @@ mod tests {
             blur: true,
             mirrored: false,
             dim: 0.3,
+            start_menu: false,
         }
     }
 

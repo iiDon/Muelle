@@ -125,7 +125,8 @@ impl App {
         ) {
             entries.insert(at, separator());
         }
-        if self.config.search.launchpad() {
+        // Fork: in Start menu mode, Start is the way in.
+        if self.config.search.launchpad() && !self.config.search.start_menu {
             entries.insert(0, icon(LAUNCHPAD_ID, Role::Launchpad, false));
         }
         // Fork: Search beside Start, as on the Windows 11 taskbar.
