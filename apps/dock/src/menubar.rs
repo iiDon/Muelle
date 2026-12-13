@@ -230,6 +230,7 @@ pub(crate) mod glyph {
     pub const WIDGETS: char = '\u{F246}';
     /// The taskbar's "show hidden icons" arrow, pointing down: the icons open
     /// below a bar at the top of the screen.
+    #[allow(dead_code)] // fork: arrow removed
     pub const HIDDEN_ICONS: char = '\u{E70D}';
     pub const MICROPHONE: char = '\u{E720}';
     pub const CAMERA: char = '\u{E722}';
@@ -257,6 +258,7 @@ enum Action {
     Search,
     TaskView,
     Widgets,
+    #[allow(dead_code)] // fork: arrow removed
     HiddenIcons,
     TrayIcon(u64),
     InputLanguage,

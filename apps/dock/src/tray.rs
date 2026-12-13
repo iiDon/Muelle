@@ -11,6 +11,7 @@ pub fn registry_path() -> windows::core::PCWSTR {
     registry::PATH
 }
 
+mod menu;
 use muelle_shell::icons::IconImage;
 use std::{
     sync::{
@@ -133,6 +134,7 @@ impl Watch {
                         if stop.load(Ordering::Acquire) {
                             break;
                         }
+                        registry::promote_all();
                         let records = registry::records();
                         let owners = registry::owners(&records);
                         let buttons = if records.is_empty() {
@@ -181,6 +183,7 @@ impl Watch {
                             if let Command::Invoke(id, context) = command
                                 && id == record.id
                                 && let Err(error) = native::Client::invoke(button, context)
+                                    .inspect(|()| menu::follow(record.executable.clone()))
                             {
                                 muelle_shell::log::line(&format!(
                                     "bandeja: acción no disponible ({:?})",

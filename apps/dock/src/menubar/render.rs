@@ -429,9 +429,8 @@ impl MenuBar {
                 Action::TrayIcon(icon.id),
             ));
         }
-        // The notification area (antivirus, OneDrive, apps in the background)
-        // lives only in the hidden taskbar; this arrow opens its flyout.
-        items.push((symbol(&[(glyph::HIDDEN_ICONS, 1.0)])?, Action::HiddenIcons));
+        // Fork: every tray icon is shown in the bar (tray::registry::
+        // promote_all), so there is no hidden-icons arrow.
         if status.buttons.task_view {
             items.push((symbol(&[(glyph::TASK_VIEW, 1.0)])?, Action::TaskView));
         }

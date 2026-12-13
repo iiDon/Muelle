@@ -1,4 +1,6 @@
-//! Read-only identity and icon cache. Never changes Windows' visibility choices.
+//! Identity and icon cache. Fork: also shows every icon in the bar, as a
+//! Mac menu bar does (see `promote_all`), so Windows' hidden-icons flyout is
+//! never needed.
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
@@ -115,6 +117,40 @@ fn executable(text: String) -> Option<PathBuf> {
         Some(PathBuf::from(prefix).join(text[end + 1..].trim_start_matches(['\\', '/'])))
     } else {
         Some(PathBuf::from(text))
+    }
+}
+
+/// Fork: marks every notification icon as shown on the taskbar, so the
+/// live tray tree (and with it Muelle's bar) holds all of them. Only writes
+/// `IsPromoted` where it is not already 1.
+pub(super) fn promote_all() {
+    let mut root = HKEY::default();
+    // SAFETY: Keys are bounded, closed by Key; one DWORD value is written.
+    unsafe {
+        if RegOpenKeyExW(HKEY_CURRENT_USER, PATH, None, KEY_READ, &mut root).is_err() {
+            return;
+        }
+        let root = Key(root);
+        for index in 0..4096 {
+            let mut name = [0u16; 256];
+            let mut len = name.len() as u32;
+            if RegEnumKeyExW(root.0, index, Some(PWSTR(name.as_mut_ptr())), &mut len, None, None, None, None)
+                .is_err()
+            {
+                break;
+            }
+            let mut key = HKEY::default();
+            if RegOpenKeyExW(root.0, PCWSTR(name.as_ptr()), None, KEY_READ | KEY_SET_VALUE, &mut key)
+                .is_err()
+            {
+                continue;
+            }
+            let key = Key(key);
+            if number(key.0, w!("IsPromoted")) != Some(1) {
+                let one = 1u32.to_le_bytes();
+                let _ = RegSetValueExW(key.0, w!("IsPromoted"), None, REG_DWORD, Some(&one));
+            }
+        }
     }
 }
 
